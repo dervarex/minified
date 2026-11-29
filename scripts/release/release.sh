@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Releases a new version
 #
-#   scripts/release.sh                 opens the setup screen to pick the version and options
-#   scripts/release.sh <x.y.z | major | minor | patch> [--dry] [--skip-tests] [--no-watch]
+#   scripts/release/release.sh                 opens the setup screen to pick the version and options
+#   scripts/release/release.sh <x.y.z | major | minor | patch> [--dry] [--skip-tests] [--no-watch]
 #
-# Requires: bash, git, gh (logged in), gum, python3, GNU sed/sort
+# Requires: bash, git, gh (logged in), gum, python3, some JDK, GNU sed/sort
 #
 # Disclaimer: this script is written by Claude under my direction, it works as intended, just to be clear about that
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
 BRANCH=master
@@ -148,6 +148,18 @@ else
   fi
 fi
 
+# see scripts/ApplySince.java
+SINCE_COUNT=0
+if [[ "$LATEST_TAG" != 0.0.0 ]]; then
+  command -v java >/dev/null || fail "java is needed to mark the new APIs with since"
+  SINCE_PLAN="$(java "$ROOT/scripts/ApplySince.java" "v$LATEST_TAG" "$TAG" --dry)" || fail "checking for new APIs failed"
+  SINCE_COUNT="$(tail -n1 <<<"$SINCE_PLAN" | sed -n 's/.* on \([0-9]*\) declaration.*/\1/p')"
+  if [[ "$SINCE_COUNT" -gt 0 ]]; then
+    step "New since v$LATEST_TAG"
+    sed '$d' <<<"$SINCE_PLAN" | sed 's/^/    /'
+  fi
+fi
+
 # plan
 yesno() { [[ "$1" == 1 ]] && echo yes || echo no; }
 echo
@@ -164,6 +176,7 @@ gum style --border rounded --padding "0 2" --margin "0 2" \
   "• check the signing key and Maven Central login on GitHub" \
   "$([[ $TESTS -eq 1 ]] && echo "• run the tests locally" || echo "• skip the local tests")" \
   "• set the version in build.gradle and the README to $VERSION" \
+  "$([[ $SINCE_COUNT -gt 0 ]] && echo "• add since = \"$TAG\" to $SINCE_COUNT new declaration(s)" || echo "• nothing new needs a since")" \
   "• commit it as \"Release $TAG\" and tag it $TAG" \
   "• push $BRANCH and $TAG to $REMOTE, which publishes to Maven Central" \
   "$([[ $WATCH -eq 1 ]] && echo "• watch the Release workflow" || echo "• don't watch the workflow")"
@@ -224,8 +237,18 @@ if [[ $DRY -eq 0 ]]; then
 fi
 ok "build.gradle and the README are $VERSION"
 
+SINCE_FILES=()
+if [[ $SINCE_COUNT -gt 0 ]]; then
+  if [[ $DRY -eq 0 ]]; then
+    java "$ROOT/scripts/ApplySince.java" "v$LATEST_TAG" "$TAG" >/dev/null || { undo; fail "adding since failed"; }
+    mapfile -t SINCE_FILES < <(git diff --name-only -- '*.java')
+    [[ ${#SINCE_FILES[@]} -gt 0 ]] && UNDO+=("git checkout --quiet -- $(printf '%q ' "${SINCE_FILES[@]}")")
+  fi
+  ok "added since = \"$TAG\" to $SINCE_COUNT new declaration(s)"
+fi
+
 if [[ $DRY -eq 0 ]]; then
-  git commit --quiet -m "Release $TAG" -- build.gradle README.md
+  git commit --quiet -m "Release $TAG" -- build.gradle README.md "${SINCE_FILES[@]}"
   UNDO=("git reset --quiet --keep HEAD~1")
 fi
 ok "committed $(git rev-parse --short HEAD)"

@@ -119,6 +119,7 @@ We're not really strict about that, just trying to keep stuff consistent.
 - Public API gets an APIGuardian `@API` status, directly, through its class or
   `package-info.java`. New things should start as `EXPERIMENTAL` and get marked as Stable
   before the PR gets merged, check that with `scripts/api-review.py`, it'll help you a lot.
+- Leave out `since` on `@API` and `@Deprecated`, the release fills it in for everything new, we're not sure which will be the next one
 
 ---
 
@@ -227,7 +228,7 @@ Just to mention it here, we've got a great `HttpException`, you can use that one
 
 Releases are published to Maven Central as `io.github.dervarex.minified:<module>:<version>`
 by the `Release` workflow (`.github/workflows/release.yml`)
-Releases may only be done by the maintainer, `scripts/release.sh` helps with it
+Releases may only be done by the maintainer, `scripts/release/release.sh` helps with it
 
 We need these repository secrets:
 
