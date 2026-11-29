@@ -22,8 +22,8 @@ final class MacShortcutWriter implements ShortcutWriter {
         sb.append("exec ").append(ShortcutSupport.shellQuote(
                 s.execPath().toAbsolutePath().toString()));
 
-        if (s.arguments() != null && !s.arguments().isBlank()) {
-            sb.append(' ').append(s.arguments());
+        for (String argument : s.argumentList()) {
+            sb.append(' ').append(ShortcutSupport.shellQuote(argument));
         }
         sb.append('\n');
 

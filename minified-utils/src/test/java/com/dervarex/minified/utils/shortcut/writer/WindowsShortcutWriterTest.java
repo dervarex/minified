@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,8 +24,8 @@ class WindowsShortcutWriterTest {
     void writesALnkFile() throws IOException {
         Path lnk = Shortcut.builder()
                 .execPath(Path.of(System.getProperty("java.home"), "bin", "java.exe"))
-                .arguments("-version")
-                .comment("it's minified")
+                .arguments(List.of("-version"))
+                .comment("it's minified, My’; calc; ’Pack")
                 .os(OS.WINDOWS)
                 .shortcutPath(tempDir.resolve("Minified's Launcher.lnk"))
                 .build()
