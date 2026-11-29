@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Releases a new version
 #
-#   scripts/release.sh                 opens the setup screen to pick the version and options
-#   scripts/release.sh <x.y.z | major | minor | patch> [--dry] [--skip-tests] [--no-watch]
+#   scripts/release/release.sh                 opens the setup screen to pick the version and options
+#   scripts/release/release.sh <x.y.z | major | minor | patch> [--dry] [--skip-tests] [--no-watch]
 #
 # Requires: bash, git, gh (logged in), gum, python3, some JDK, GNU sed/sort
 #
 # Disclaimer: this script is written by Claude under my direction, it works as intended, just to be clear about that
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
 BRANCH=master

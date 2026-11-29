@@ -228,7 +228,7 @@ Just to mention it here, we've got a great `HttpException`, you can use that one
 
 Releases are published to Maven Central as `io.github.dervarex.minified:<module>:<version>`
 by the `Release` workflow (`.github/workflows/release.yml`)
-Releases may only be done by the maintainer, `scripts/release.sh` helps with it
+Releases may only be done by the maintainer, `scripts/release/release.sh` helps with it
 
 We need these repository secrets:
 

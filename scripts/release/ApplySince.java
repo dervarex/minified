@@ -2,8 +2,8 @@
 //
 // Fills in `since` for everything that is new since the last release
 //
-//   java scripts/ApplySince.java <last tag> <since> [--dry]
-//   e.g. java scripts/ApplySince.java v4.1.0 v4.2.0
+//   java scripts/release/ApplySince.java <last tag> <since> [--dry]
+//   e.g. java scripts/release/ApplySince.java v4.1.0 v4.2.0
 //
 // New means the class, method, constructor, field or package didn't exist in <last tag>.
 // Those get `since = "<since>"` added to their @API, if the @API has no since yet.
