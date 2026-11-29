@@ -7,8 +7,13 @@ import java.io.InterruptedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 final class WindowsShortcutWriter implements ShortcutWriter {
+
+    private static final String ENV_PREFIX = "MINIFIED_SHORTCUT_";
 
     @Override
     public Path write(Shortcut s) throws IOException {
@@ -17,28 +22,26 @@ final class WindowsShortcutWriter implements ShortcutWriter {
                 ? s.directory().toAbsolutePath()
                 : target.getParent();
 
-        StringBuilder ps = new StringBuilder();
-        ps.append("$ws = New-Object -ComObject WScript.Shell; ");
-        ps.append("$sc = $ws.CreateShortcut(")
-                .append(ShortcutSupport.psQuote(s.shortcutPath().toAbsolutePath().toString()))
-                .append("); ");
-        ps.append("$sc.TargetPath = ")
-                .append(ShortcutSupport.psQuote(target.toString())).append("; ");
-        ps.append("$sc.WorkingDirectory = ")
-                .append(ShortcutSupport.psQuote(workDir.toString())).append("; ");
-
-        if (s.arguments() != null && !s.arguments().isBlank()) {
-            ps.append("$sc.Arguments = ")
-                    .append(ShortcutSupport.psQuote(s.arguments())).append("; ");
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("TargetPath", target.toString());
+        values.put("WorkingDirectory", workDir.toString());
+        if (!s.argumentList().isEmpty()) {
+            values.put("Arguments", s.argumentList().stream()
+                    .map(ShortcutSupport::windowsArgQuote)
+                    .collect(Collectors.joining(" ")));
         }
         if (s.icon() != null) {
-            ps.append("$sc.IconLocation = ")
-                    .append(ShortcutSupport.psQuote(s.icon().toAbsolutePath().toString()))
-                    .append("; ");
+            values.put("IconLocation", s.icon().toAbsolutePath().toString());
         }
-        if (s.comment() != null) {
-            ps.append("$sc.Description = ")
-                    .append(ShortcutSupport.psQuote(s.comment())).append("; ");
+        if (s.comment() != null && !s.comment().isEmpty()) {
+            values.put("Description", s.comment());
+        }
+
+        StringBuilder ps = new StringBuilder();
+        ps.append("$ws = New-Object -ComObject WScript.Shell; ");
+        ps.append("$sc = $ws.CreateShortcut($env:").append(ENV_PREFIX).append("ShortcutPath); ");
+        for (String property : values.keySet()) {
+            ps.append("$sc.").append(property).append(" = $env:").append(ENV_PREFIX).append(property).append("; ");
         }
         ps.append("$sc.Save();");
 
@@ -47,6 +50,9 @@ final class WindowsShortcutWriter implements ShortcutWriter {
         ProcessBuilder pb = new ProcessBuilder(
                 "powershell", "-NoProfile", "-NonInteractive", "-Command", ps.toString()
         );
+        Map<String, String> env = pb.environment();
+        env.put(ENV_PREFIX + "ShortcutPath", s.shortcutPath().toAbsolutePath().toString());
+        values.forEach((property, value) -> env.put(ENV_PREFIX + property, value));
         pb.redirectErrorStream(true);
 
         Process process = pb.start();

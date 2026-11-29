@@ -6,6 +6,8 @@ import com.dervarex.minified.utils.shortcut.writer.ShortcutWriter;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.apiguardian.api.API;
 
 /**
@@ -20,7 +22,7 @@ public final class Shortcut {
     private final Path directory;
     private final Path icon;
     private final OS os;
-    private final String arguments;
+    private final List<String> arguments;
     private final boolean terminal;
     private final String comment;
 
@@ -71,9 +73,17 @@ public final class Shortcut {
      */
     public OS os() { return os; }
     /**
-     * {@return the arguments passed to the program}
+     * {@return the arguments joined with spaces, null if there are none}
+     *
+     * @deprecated the joined string loses where one argument ends and the next starts, use {@link #argumentList()}
      */
-    public String arguments() { return arguments; }
+    @Deprecated(since = "4.2.0", forRemoval = true)
+    public String arguments() { return arguments.isEmpty() ? null : String.join(" ", arguments); }
+    /**
+     * {@return the arguments passed to the program, each one is quoted on its own, never null}
+     */
+    @API(status = API.Status.EXPERIMENTAL, since = "v4.2.0")
+    public List<String> argumentList() { return arguments; }
     /**
      * {@return true if it opens in a terminal, Linux only}
      */
@@ -105,7 +115,7 @@ public final class Shortcut {
         private Path directory;
         private Path icon;
         private OS os;
-        private String arguments;
+        private List<String> arguments = List.of();
         private boolean terminal;
         private String comment;
 
@@ -152,12 +162,53 @@ public final class Shortcut {
          */
         public Builder os(OS os) { this.os = os; return this; }
         /**
-         * Sets the arguments
+         * Sets the args
          *
-         * @param a the arguments
+         * @param args the arguments, null for none
+         * @throws NullPointerException if one of the arguments is null
          * @return this builder
          */
-        public Builder arguments(String a) { this.arguments = a; return this; }
+        @API(status = API.Status.EXPERIMENTAL, since = "v4.2.0")
+        public Builder arguments(List<String> args) { this.arguments = args == null ? List.of() : List.copyOf(args); return this; }
+        /**
+         * Sets the arguments from one string <br>
+         *
+         * @param args the arguments, null for none
+         * @return this builder
+         * @deprecated use {@link #arguments(List)}, splitting a string is more like guessing
+         */
+        @Deprecated(since = "4.2.0", forRemoval = true)
+        public Builder arguments(String args) { return arguments(splitArguments(args)); }
+
+        private static List<String> splitArguments(String a) {
+            List<String> out = new ArrayList<>();
+            if (a == null) {
+                return out;
+            }
+            StringBuilder current = new StringBuilder();
+            boolean inQuotes = false;
+            boolean hasToken = false;
+            for (int i = 0; i < a.length(); i++) {
+                char c = a.charAt(i);
+                if (c == '"') {
+                    inQuotes = !inQuotes;
+                    hasToken = true;
+                } else if (Character.isWhitespace(c) && !inQuotes) {
+                    if (hasToken) {
+                        out.add(current.toString());
+                        current.setLength(0);
+                        hasToken = false;
+                    }
+                } else {
+                    current.append(c);
+                    hasToken = true;
+                }
+            }
+            if (hasToken) {
+                out.add(current.toString());
+            }
+            return out;
+        }
         /**
          * Sets if it opens in a terminal, Linux only
          *

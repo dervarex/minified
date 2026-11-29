@@ -61,7 +61,7 @@ public final class ShortcutSupport {
      * @param s the string
      */
     public static String escapeDesktop(String s) {
-        return s.replace("\\", "\\\\").replace("\n", " ");
+        return s.replace("\\", "\\\\").replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
     }
 
     /**
@@ -76,7 +76,10 @@ public final class ShortcutSupport {
                 .replace("`", "\\`")
                 .replace("$", "\\$");
         // the string-level escaping runs before the quoting, so every backslash has to be doubled once more
-        return '"' + quoted.replace("\\", "\\\\").replace("%", "%%") + '"';
+        return '"' + quoted.replace("\\", "\\\\")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("%", "%%") + '"';
     }
 
     /**
@@ -89,11 +92,38 @@ public final class ShortcutSupport {
     }
 
     /**
-     * {@return the string in single quotes for PowerShell}
+     * {@return the string in single quotes for PowerShell} <br>
      *
      * @param s the string
      */
     public static String psQuote(String s) {
-        return "'" + s.replace("'", "''") + "'";
+        return "'" + s.replaceAll("(['\u2018\u2019\u201A\u201B])", "$1$1") + "'";
+    }
+
+    /**
+     * Quotes one argument for a Windows command line, the way CommandLineToArgvW and the C runtime split it again
+     *
+     * @param s the argument
+     * @return the argument, in double quotes if it needs them
+     */
+    @API(status = API.Status.EXPERIMENTAL, since = "v4.2.0")
+    public static String windowsArgQuote(String s) {
+        if (!s.isEmpty() && s.chars().noneMatch(c -> c == ' ' || c == '\t' || c == '\n' || c == 0x0B || c == '"')) {
+            return s;
+        }
+        StringBuilder sb = new StringBuilder("\"");
+        int backslashes = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\') {
+                backslashes++;
+                continue;
+            }
+            sb.append("\\".repeat(c == '"' ? backslashes * 2 + 1 : backslashes));
+            backslashes = 0;
+            sb.append(c);
+        }
+        sb.append("\\".repeat(backslashes * 2)).append('"');
+        return sb.toString();
     }
 }

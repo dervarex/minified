@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -35,5 +36,26 @@ class ShortcutTest {
     @Test
     void needsSomethingToStart() {
         assertThrows(IllegalStateException.class, () -> Shortcut.builder().name("Nothing").build());
+    }
+
+    @Test
+    @SuppressWarnings("removal")
+    void theOldStringArgumentsGetSplit() {
+        Shortcut shortcut = Shortcut.builder()
+                .execPath(Path.of("/opt/minified"))
+                .arguments("  --profile \"My Pack\" --empty \"\"  ")
+                .build();
+
+        assertEquals(List.of("--profile", "My Pack", "--empty", ""), shortcut.argumentList());
+        assertEquals("--profile My Pack --empty ", shortcut.arguments());
+    }
+
+    @Test
+    @SuppressWarnings("removal")
+    void noArgumentsIsAnEmptyList() {
+        Shortcut shortcut = Shortcut.builder().execPath(Path.of("/opt/minified")).build();
+
+        assertEquals(List.of(), shortcut.argumentList());
+        assertEquals(null, shortcut.arguments());
     }
 }
