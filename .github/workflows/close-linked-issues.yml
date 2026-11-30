@@ -54,7 +54,7 @@ jobs:
               await github.rest.issues.createComment({
                 owner, repo, issue_number: number,
                 body: [
-                  `Closed by #${pr.number} (${pr.html_url}), which was merged into \`${pr.base.ref}\` and closes this issue.`,
+                  `Closed by #${pr.number}, which was merged into \`${pr.base.ref}\` and closes this issue.`,
                   '',
                   'The change ships with the next release. If this isn\'t actually resolved, please reopen the issue and tell us the Reason.',
                 ].join('\n'),
