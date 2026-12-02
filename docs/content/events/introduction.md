@@ -132,6 +132,18 @@ eventBus.unsubscribe(SomeEvent::class.java, listener)
 ```java
 EventBus eventBus = new EventBus();
 
+// Subscribe to the Event
+eventBus.subscribe(DownloadAssetsEvent.class, event -> {
+        System.out.printf(
+            "\rDownloading assets | %.2f%% | %s | %d/%d bytes",
+            event.progress() * 100,
+        event.currentFile(),
+            event.downloadedBytes(),
+            event.totalBytes()
+    );
+            System.out.flush();
+});
+
 LaunchConfiguration config = new LaunchConfiguration.Builder()
         .downloadThreads(10)
         .launcherName("MinifiedLauncher")
@@ -148,18 +160,6 @@ Launcher.launchMinecraft(
         user,
         config
 );
-
-// Subscribe to the Event
-eventBus.subscribe(DownloadAssetsEvent.class, event -> {
-    System.out.printf(
-            "\rDownloading assets | %.2f%% | %s | %d/%d bytes",
-            event.progress() * 100,
-            event.currentFile(),
-            event.downloadedBytes(),
-            event.totalBytes()
-    );
-    System.out.flush();
-});
 ```
 
   </TabItem>
@@ -168,6 +168,19 @@ eventBus.subscribe(DownloadAssetsEvent.class, event -> {
 
 ```kotlin
 val eventBus = EventBus()
+
+// Subscribe to the event
+eventBus.subscribe(DownloadAssetsEvent::class.java) { event ->
+  print(
+    "\rDownloading assets | %.2f%% | %s | %d/%d bytes".format(
+      event.progress() * 100,
+      event.currentFile(),
+      event.downloadedBytes(),
+      event.totalBytes()
+    )
+  )
+  System.out.flush()
+}
 
 val config = LaunchConfiguration.Builder()
     .downloadThreads(10)
@@ -185,19 +198,6 @@ Launcher.launchMinecraft(
     user,
     config
 )
-
-// Subscribe to the event
-eventBus.subscribe(DownloadAssetsEvent::class.java) { event ->
-    print(
-        "\rDownloading assets | %.2f%% | %s | %d/%d bytes".format(
-            event.progress() * 100,
-            event.currentFile(),
-            event.downloadedBytes(),
-            event.totalBytes()
-        )
-    )
-    System.out.flush()
-}
 ```
 
   </TabItem>
