@@ -43,4 +43,21 @@ Modules
     Chunks -> api/com.dervarex.minified.worlds.chunk/
     Entities -> api/com.dervarex.minified.worlds.entity/
     Points of Interest -> api/com.dervarex.minified.worlds.poi/
+  Modloaders
+    Fabric
+      Fabric -> guides/modloaders/fabric/ecosystem/fabric
+      Fabric API -> guides/modloaders/fabric/ecosystem/fabric-api
+      Fabric Loader -> guides/modloaders/fabric/ecosystem/fabric-loader
+      Intermediary -> guides/modloaders/fabric/ecosystem/intermediary
+      Mixins -> guides/modloaders/fabric/ecosystem/mixins
+      Yarn -> guides/modloaders/fabric/ecosystem/yarn
+    Quilt
+      Quilt -> guides/modloaders/quilt/ecosystem/quilt
+      Intermediary -> guides/modloaders/quilt/ecosystem/intermediary
+      Mixins -> guides/modloaders/quilt/ecosystem/mixins
+      QSL -> guides/modloaders/quilt/ecosystem/qsl
+      Quilt Loader -> guides/modloaders/quilt/ecosystem/quilt-loader
+      Quilt Mappings -> guides/modloaders/quilt/ecosystem/quilt-mappings
+    Shared
+      Mojang Mappings -> guides/modloaders/shared/mojang-mappings
 @api
