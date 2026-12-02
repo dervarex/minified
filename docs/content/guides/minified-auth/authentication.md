@@ -253,7 +253,7 @@ System.out.println(
         "Logged in as "
         + user.username()
         + " ("
-        + user.uuid()
+        + user.getMinecraftUUID()
         + ")"
 );
 ```
@@ -265,7 +265,7 @@ System.out.println(
 val user = AuthManager.getUser()
 
 println(
-    "Logged in as ${user.username} (${user.uuid})"
+    "Logged in as ${user.username} (${user.getMinecraftUUID})"
 )
 ```
 
@@ -377,7 +377,7 @@ System.out.println(
         "Logged in as "
         + user.username()
         + " ("
-        + user.uuid()
+        + user.getMinecraftUUID()
         + ")"
 );
 ```
@@ -429,7 +429,7 @@ if (user == null) {
 }
 
 println(
-    "Logged in as ${user!!.username} (${user.uuid})"
+    "Logged in as ${user!!.username} (${user.getMinecraftUUID})"
 )
 ```
 
