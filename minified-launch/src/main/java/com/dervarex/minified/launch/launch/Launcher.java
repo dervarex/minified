@@ -148,8 +148,8 @@ public class Launcher {
                     requiredJavaVersion = 8;
                 }
                 javaInstallation = requiredJavaVersion == 8
-                        ? JavaManager.ensureExactJavaVersion(requiredJavaVersion)
-                        : JavaManager.ensureJavaVersion(requiredJavaVersion);
+                        ? JavaManager.ensureExactJavaVersion(requiredJavaVersion, context.getEventBus())
+                        : JavaManager.ensureJavaVersion(requiredJavaVersion, context.getEventBus());
             } else {
                 javaInstallation = null;
             }

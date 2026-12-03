@@ -1,5 +1,7 @@
 package com.dervarex.minified.launch;
 
+import com.dervarex.minified.events.EventBus;
+
 import com.dervarex.minified.launch.events.launch.GameOutputEvent;
 import com.dervarex.minified.launch.events.launch.HeadlessStopEvent;
 import com.dervarex.minified.launch.launch.LaunchConfiguration;
@@ -38,7 +40,9 @@ public final class TestEnvironment {
                 .librariesDirectory(tempDir.resolve("jar/libraries"))
                 .jarFile(tempDir.resolve("jar/client.jar"))
                 .isDemoUser(false)
-                .loader(loader);
+                .loader(loader)
+                // TODO: replace this with @AfterEach calls that unsubscribe
+                .eventBus(new EventBus());
 
         if (loaderName != null && mcVersion != null) {
             builder.headless(Boolean.getBoolean("matrix.headless"));

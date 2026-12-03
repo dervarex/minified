@@ -69,7 +69,7 @@ public class AuthManager {
      */
     @API(status = API.Status.STABLE)
     public static void init(Path baseDir, EventBus eventBus) {
-        AuthManager.eventBus = eventBus;
+        AuthManager.eventBus = eventBus != null ? eventBus : EventBus.global();
         BASE_DIR = baseDir;
         SESSION_FILE = BASE_DIR.resolve("session.enc");
         SESSIONS_DIR = BASE_DIR.resolve("sessions");
@@ -78,14 +78,14 @@ public class AuthManager {
     }
 
     /**
-     * Like {@link #init(Path, EventBus)}, but with a new {@link EventBus}
+     * Like {@link #init(Path, EventBus)}, but posting to {@link EventBus#global()}
      *
      * @param baseDir the directory where the key and session files will be stored
      * @throws AuthInitException if the directory can't be created or the master key can't be loaded or created
      */
     @API(status = API.Status.STABLE)
     public static void init(Path baseDir) {
-        init(baseDir, new EventBus());
+        init(baseDir, EventBus.global());
     }
 
     /**
@@ -100,7 +100,7 @@ public class AuthManager {
      */
     @API(status = API.Status.STABLE)
     public static void init(String launcherName, EventBus eventBus) {
-        AuthManager.eventBus = eventBus;
+        AuthManager.eventBus = eventBus != null ? eventBus : EventBus.global();
         OS os = OS.getCurrentOS();
 
         switch (os) {
@@ -121,21 +121,26 @@ public class AuthManager {
     }
 
     /**
-     * Like {@link #init(String, EventBus)}, but with a new {@link EventBus}
+     * Like {@link #init(String, EventBus)}, but posting to {@link EventBus#global()}
      *
      * @param launcherName the launcher name used to create the application directory
      * @throws AuthInitException if the directory can't be created or the master key can't be loaded or created
      */
     @API(status = API.Status.STABLE)
     public static void init(String launcherName) {
-        init(launcherName, new EventBus());
+        init(launcherName, EventBus.global());
     }
 
-    // if init wasn't called yet, we can't tell anyone
+    /**
+     * {@return the EventBus auth events are posted to, {@link EventBus#global()} before init}
+     */
+    @API(status = API.Status.STABLE)
+    public static EventBus getEventBus() {
+        return eventBus != null ? eventBus : EventBus.global();
+    }
+
     private static void post(Event event) {
-        if (eventBus != null) {
-            eventBus.post(event);
-        }
+        getEventBus().post(event);
     }
 
     private static void prepareKeyDirectories() {
