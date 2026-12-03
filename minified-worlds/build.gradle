@@ -18,7 +18,7 @@ tasks.withType(JavaCompile).configureEach {
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 
-    compileOnly('org.apiguardian:apiguardian-api:1.1.2')
+    implementation 'org.apiguardian:apiguardian-api:1.1.2'
     compileOnly 'org.projectlombok:lombok:1.18.34'
     annotationProcessor 'org.projectlombok:lombok:1.18.34'
 

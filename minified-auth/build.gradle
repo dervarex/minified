@@ -15,17 +15,17 @@ repositories {
 }
 
 dependencies {
-    implementation project(":minified-utils")
-    implementation project(":minified-events")
+    implementation 'org.apiguardian:apiguardian-api:1.1.2'
     implementation 'net.raphimc:MinecraftAuth:4.1.2'
 
-    api project(':minified-java')
     api "net.lenni0451.commons:httpclient:1.7.1"
     api "net.lenni0451.commons:gson:1.9.2"
+    api project(':minified-java')
 
-    compileOnly('org.apiguardian:apiguardian-api:1.1.2')
     compileOnly 'org.jetbrains:annotations:24.1.0'
 
+    implementation project(":minified-utils")
+    implementation project(":minified-events")
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testImplementation("org.mockito:mockito-core:5.12.0")
 }
