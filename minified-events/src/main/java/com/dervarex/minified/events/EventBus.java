@@ -18,7 +18,10 @@ public final class EventBus {
 
     /**
      * Creates an event bus without listeners
+     *
+     * @deprecated every module posts to {@link #global()}, subscribe there
      */
+    @Deprecated(forRemoval = true)
     public EventBus() {}
 
     /**

@@ -60,7 +60,9 @@ public final class Modrinth {
      * @param baseUrl  the Modrinth API URL, usually {@link #DEFAULT_BASE_URL}
      * @param eventBus the EventBus the client posts its events to
      * @return the client
+     * @deprecated use {@link #connect(String)} and subscribe on {@link EventBus#global()}
      */
+    @Deprecated(forRemoval = true)
     @API(status = API.Status.STABLE)
     public static Modrinth connect(String baseUrl, EventBus eventBus) {
         return new Modrinth(baseUrl, eventBus);

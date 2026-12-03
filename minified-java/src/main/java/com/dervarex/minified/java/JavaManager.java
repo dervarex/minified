@@ -78,7 +78,9 @@ public final class JavaManager {
      *
      * @param baseDir the directory where managed runtimes will be stored
      * @param eventBus the EventBus Events will be pushed to
+     * @deprecated use {@link #init(Path)} and subscribe on {@link EventBus#global()}
      */
+    @Deprecated(forRemoval = true)
     @API(status = API.Status.STABLE)
     public static synchronized void init(Path baseDir, EventBus eventBus) {
         Objects.requireNonNull(baseDir, "baseDir");
@@ -248,7 +250,11 @@ public final class JavaManager {
         return ensureJavaVersion(requiredMajorVersion, localEventBus);
     }
 
-    @API(status = API.Status.STABLE)
+    /**
+     * @deprecated only there so a launch with its own bus gets the java events, use {@link #ensureJavaVersion(int)}
+     */
+    @Deprecated(forRemoval = true)
+    @API(status = API.Status.INTERNAL)
     public static JavaInstallation ensureJavaVersion(int requiredMajorVersion, EventBus eventBus) throws HttpException, IOException {
         JavaInstallation current = currentRuntime();
         if (requiredMajorVersion <= 0 || current.majorVersion() >= requiredMajorVersion) {
@@ -273,7 +279,11 @@ public final class JavaManager {
         return ensureExactJavaVersion(requiredMajorVersion, localEventBus);
     }
 
-    @API(status = API.Status.STABLE)
+    /**
+     * @deprecated only there so a launch with its own bus gets the java events, use {@link #ensureExactJavaVersion(int)}
+     */
+    @Deprecated(forRemoval = true)
+    @API(status = API.Status.INTERNAL)
     public static JavaInstallation ensureExactJavaVersion(int requiredMajorVersion, EventBus eventBus) throws HttpException, IOException {
         JavaInstallation current = currentRuntime();
         if (requiredMajorVersion <= 0 || current.majorVersion() == requiredMajorVersion) {

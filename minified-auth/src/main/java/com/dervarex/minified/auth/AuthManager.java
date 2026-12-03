@@ -66,7 +66,9 @@ public class AuthManager {
      * @param baseDir  the directory where the key and session files will be stored.
      * @param eventBus the event bus to push event updates to
      * @throws AuthInitException if the directory can't be created or the master key can't be loaded or created
+     * @deprecated use {@link #init(Path)} and subscribe on {@link EventBus#global()}
      */
+    @Deprecated(forRemoval = true)
     @API(status = API.Status.STABLE)
     public static void init(Path baseDir, EventBus eventBus) {
         AuthManager.eventBus = eventBus != null ? eventBus : EventBus.global();
@@ -97,7 +99,9 @@ public class AuthManager {
      * @param launcherName the launcher name used to create the application directory
      * @param eventBus     the event bus to push event updates to
      * @throws AuthInitException if the directory can't be created or the master key can't be loaded or created
+     * @deprecated use {@link #init(String)} and subscribe on {@link EventBus#global()}
      */
+    @Deprecated(forRemoval = true)
     @API(status = API.Status.STABLE)
     public static void init(String launcherName, EventBus eventBus) {
         AuthManager.eventBus = eventBus != null ? eventBus : EventBus.global();
