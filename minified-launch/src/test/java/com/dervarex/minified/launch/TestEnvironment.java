@@ -1,7 +1,5 @@
 package com.dervarex.minified.launch;
 
-import com.dervarex.minified.events.EventBus;
-
 import com.dervarex.minified.launch.events.launch.GameOutputEvent;
 import com.dervarex.minified.launch.events.launch.HeadlessStopEvent;
 import com.dervarex.minified.launch.launch.LaunchConfiguration;
@@ -24,7 +22,7 @@ public final class TestEnvironment {
     private TestEnvironment() {
     }
 
-    public static LaunchConfiguration config(Path tempDir) {
+    public static LaunchConfiguration config(Path tempDir, GlobalListeners listeners) {
         String loaderName = System.getProperty("matrix.loader");
         String mcVersion  = System.getProperty("matrix.mcVersion");
 
@@ -40,9 +38,7 @@ public final class TestEnvironment {
                 .librariesDirectory(tempDir.resolve("jar/libraries"))
                 .jarFile(tempDir.resolve("jar/client.jar"))
                 .isDemoUser(false)
-                .loader(loader)
-                // TODO: replace this with @AfterEach calls that unsubscribe
-                .eventBus(new EventBus());
+                .loader(loader);
 
         if (loaderName != null && mcVersion != null) {
             builder.headless(Boolean.getBoolean("matrix.headless"));
@@ -55,8 +51,8 @@ public final class TestEnvironment {
         }
 
         LaunchConfiguration config = builder.build();
-        config.getEventBus().subscribe(GameOutputEvent.class, event -> System.out.println(event.line()));
-        config.getEventBus().subscribe(HeadlessStopEvent.class, event -> System.out.println("[minified-headless] " + event.reason()));
+        listeners.subscribe(GameOutputEvent.class, event -> System.out.println(event.line()));
+        listeners.subscribe(HeadlessStopEvent.class, event -> System.out.println("[minified-headless] " + event.reason()));
         return config;
     }
 

@@ -36,7 +36,7 @@ class EncryptorTest {
     void setUp() {
         keyFile = tempDir.resolve("master.key");
         sessionFile = tempDir.resolve("session.enc");
-        eventBus = new EventBus();
+        eventBus = EventBus.global();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.dervarex.minified.modrinth;
 
+import com.dervarex.minified.events.EventBus;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,13 +42,20 @@ class ModrinthTest {
     }
 
     @Test
+    void connect_postsToTheGlobalEventBus() {
+        assertSame(EventBus.global(), Modrinth.connect("http://test").getEventBus());
+    }
+
+    @Test
+    @SuppressWarnings("removal")
     void connect_throws_whenEventBusNull() {
         assertThrows(NullPointerException.class, () -> Modrinth.connect("http://test", null));
     }
 
     @Test
+    @SuppressWarnings("removal")
     void connect_usesGivenEventBus() {
-        com.dervarex.minified.events.EventBus eventBus = new com.dervarex.minified.events.EventBus();
+        EventBus eventBus = new EventBus();
         assertSame(eventBus, Modrinth.connect("http://test", eventBus).getEventBus());
     }
 

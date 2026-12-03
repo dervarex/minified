@@ -1,6 +1,5 @@
 package com.dervarex.minified.java;
 
-import com.dervarex.minified.events.EventBus;
 import com.dervarex.minified.java.events.download.JavaArchiveDownloadEvent;
 import com.dervarex.minified.java.events.extract.ExtractArchiveEvent;
 import com.dervarex.minified.utils.json.JsonFile;
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayOutputStream;
@@ -40,13 +40,14 @@ class JavaManagerTest {
     @TempDir
     Path tempDir;
 
-    private final EventBus eventBus = new EventBus();
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
     private HttpServer server;
     private final AtomicInteger downloads = new AtomicInteger();
 
     @BeforeEach
     void setUp() {
-        JavaManager.init(tempDir, eventBus);
+        JavaManager.init(tempDir);
     }
 
     @AfterEach
@@ -231,8 +232,8 @@ class JavaManagerTest {
         offerRuntime(99, "jre.tar.gz", archive, sha256(archive));
         List<JavaArchiveDownloadEvent> downloadEvents = new ArrayList<>();
         List<ExtractArchiveEvent> extractEvents = new ArrayList<>();
-        eventBus.subscribe(JavaArchiveDownloadEvent.class, downloadEvents::add);
-        eventBus.subscribe(ExtractArchiveEvent.class, extractEvents::add);
+        listeners.subscribe(JavaArchiveDownloadEvent.class, downloadEvents::add);
+        listeners.subscribe(ExtractArchiveEvent.class, extractEvents::add);
 
         JavaInstallation installed = JavaManager.ensureExactJavaVersion(99);
         JavaInstallation again = JavaManager.ensureExactJavaVersion(99);

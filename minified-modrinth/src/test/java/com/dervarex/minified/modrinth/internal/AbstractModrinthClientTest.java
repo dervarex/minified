@@ -1,6 +1,6 @@
 package com.dervarex.minified.modrinth.internal;
 
-import com.dervarex.minified.events.EventBus;
+import com.dervarex.minified.modrinth.GlobalListeners;
 import com.dervarex.minified.modrinth.Modrinth;
 import com.dervarex.minified.modrinth.events.ApiRequestEvent;
 import com.dervarex.minified.modrinth.events.RateLimitedEvent;
@@ -11,6 +11,7 @@ import com.dervarex.minified.utils.json.JsonArray;
 import com.dervarex.minified.utils.json.JsonObject;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -21,6 +22,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AbstractModrinthClientTest {
+
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
 
     static class TestClient extends AbstractModrinthClient {
         private final String response;
@@ -210,12 +214,11 @@ class AbstractModrinthClientTest {
         });
         server.start();
         try {
-            EventBus eventBus = new EventBus();
             List<RateLimitedEvent> events = new ArrayList<>();
-            eventBus.subscribe(RateLimitedEvent.class, events::add);
+            listeners.subscribe(RateLimitedEvent.class, events::add);
             List<ApiRequestEvent> requests = new ArrayList<>();
-            eventBus.subscribe(ApiRequestEvent.class, requests::add);
-            Modrinth modrinth = Modrinth.connect("http://localhost:" + server.getAddress().getPort(), eventBus);
+            listeners.subscribe(ApiRequestEvent.class, requests::add);
+            Modrinth modrinth = Modrinth.connect("http://localhost:" + server.getAddress().getPort());
 
             ModrinthRateLimitedException limited = assertThrows(ModrinthRateLimitedException.class, () -> modrinth.projects().get("iris"));
             assertEquals(30, limited.getRetryAfterSeconds());
@@ -246,11 +249,10 @@ class AbstractModrinthClientTest {
         });
         server.start();
         try {
-            EventBus eventBus = new EventBus();
             List<ApiRequestEvent> requests = new ArrayList<>();
-            eventBus.subscribe(ApiRequestEvent.class, requests::add);
+            listeners.subscribe(ApiRequestEvent.class, requests::add);
             String base = "http://localhost:" + server.getAddress().getPort();
-            Modrinth.connect(base, eventBus).projects().get("iris");
+            Modrinth.connect(base).projects().get("iris");
 
             assertEquals(1, requests.size());
             assertEquals(base + "/project/iris", requests.get(0).url());
@@ -258,7 +260,7 @@ class AbstractModrinthClientTest {
             assertFalse(requests.get(0).duration().isNegative());
 
             requests.clear();
-            assertThrows(ModrinthApiException.class, () -> Modrinth.connect("http://localhost:1", eventBus).projects().get("iris"));
+            assertThrows(ModrinthApiException.class, () -> Modrinth.connect("http://localhost:1").projects().get("iris"));
             assertEquals(-1, requests.get(0).statusCode());
         } finally {
             server.stop(0);

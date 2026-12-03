@@ -1,7 +1,7 @@
 package com.dervarex.minified.modrinth.versions;
 
 import com.dervarex.minified.events.Event;
-import com.dervarex.minified.events.EventBus;
+import com.dervarex.minified.modrinth.GlobalListeners;
 import com.dervarex.minified.modrinth.Modrinth;
 import com.dervarex.minified.modrinth.events.DependencyConflictEvent;
 import com.dervarex.minified.modrinth.events.DependencyDownloadedEvent;
@@ -17,6 +17,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -31,6 +32,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VersionTest {
+
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
 
     private final List<HttpServer> servers = new ArrayList<>();
 
@@ -275,13 +279,11 @@ class VersionTest {
     }
 
     private Modrinth fakeModrinth(Map<String, String> versions, List<Event> events) throws IOException {
-        EventBus eventBus = new EventBus();
-        eventBus.subscribe(DependencyResolvedEvent.class, events::add);
-        eventBus.subscribe(DependencySkippedEvent.class, events::add);
-        eventBus.subscribe(DependencyDownloadedEvent.class, events::add);
-        eventBus.subscribe(DependencyConflictEvent.class, events::add);
-        Modrinth plain = fakeModrinth(versions);
-        return Modrinth.connect(plain.getBaseUrl(), eventBus);
+        listeners.subscribe(DependencyResolvedEvent.class, events::add);
+        listeners.subscribe(DependencySkippedEvent.class, events::add);
+        listeners.subscribe(DependencyDownloadedEvent.class, events::add);
+        listeners.subscribe(DependencyConflictEvent.class, events::add);
+        return fakeModrinth(versions);
     }
 
     private static List<String> describe(List<Event> events) {

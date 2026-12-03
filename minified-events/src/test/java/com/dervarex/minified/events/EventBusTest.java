@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EventBusTest {
 
+    @SuppressWarnings("removal")
     private final EventBus eventBus = new EventBus();
     private final List<String> heard = new ArrayList<>();
 

@@ -1,11 +1,13 @@
 package com.dervarex.minified.launch.launch.internal;
 
 import com.dervarex.minified.events.EventBus;
+import com.dervarex.minified.launch.GlobalListeners;
 import com.dervarex.minified.launch.events.launch.GameOutputEvent;
 import com.dervarex.minified.launch.events.launch.HeadlessStopEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,7 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 @EnabledOnOs({OS.LINUX, OS.MAC})
 class HeadlessWatcherTest {
 
-    private final EventBus eventBus = new EventBus();
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
+
+    private final EventBus eventBus = EventBus.global();
     private final List<HeadlessStopEvent.Reason> reasons = new ArrayList<>();
     private final List<String> lines = new ArrayList<>();
     private final HeadlessWatcher watcher = new HeadlessWatcher(new String[]{"Sound engine started"}, 10, TimeUnit.MILLISECONDS.toNanos(200), eventBus);
@@ -35,8 +40,8 @@ class HeadlessWatcherTest {
 
     @Test
     void postsTheGameOutputAndWhyItStopped() throws Exception {
-        eventBus.subscribe(HeadlessStopEvent.class, event -> reasons.add(event.reason()));
-        eventBus.subscribe(GameOutputEvent.class, event -> lines.add(event.line()));
+        listeners.subscribe(HeadlessStopEvent.class, event -> reasons.add(event.reason()));
+        listeners.subscribe(GameOutputEvent.class, event -> lines.add(event.line()));
 
         assertEquals(0, watcher.watch(game("echo Loading; echo 'Sound engine started'; exec sleep 30")));
 
