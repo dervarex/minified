@@ -12,11 +12,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -43,7 +42,7 @@ final class Guides {
 
     private final Site site;
     private final List<Guide> guides = new ArrayList<>();
-    private Set<String> knownPaths;
+    private Map<String, String> knownPaths;
 
     Guides(Site site) {
         this.site = site;
@@ -130,16 +129,22 @@ final class Guides {
 
     // ------------------------------------------------------------------ links
 
-    private Set<String> knownPaths() {
+    /**
+     * Every page path keyed by its lowercase form, since links are matched case-insensitively
+     * but type pages like {@code LaunchConfiguration} keep their case in the path
+     */
+    private Map<String, String> knownPaths() {
         if (knownPaths == null) {
-            knownPaths = new HashSet<>();
-            guides.forEach(g -> knownPaths.add(g.path()));
-            site.events.events().forEach(e -> knownPaths.add(e.path()));
-            site.exceptions.exceptions().forEach(e -> knownPaths.add(e.path()));
-            knownPaths.addAll(site.typePaths.values());
-            site.packages.values().forEach(p -> knownPaths.add(p.path()));
-            site.modules.forEach(m -> knownPaths.add(m.path()));
-            knownPaths.add("api/");
+            List<String> paths = new ArrayList<>();
+            guides.forEach(g -> paths.add(g.path()));
+            site.events.events().forEach(e -> paths.add(e.path()));
+            site.exceptions.exceptions().forEach(e -> paths.add(e.path()));
+            paths.addAll(site.typePaths.values());
+            site.packages.values().forEach(p -> paths.add(p.path()));
+            site.modules.forEach(m -> paths.add(m.path()));
+            paths.add("api/");
+            knownPaths = new HashMap<>();
+            paths.forEach(path -> knownPaths.putIfAbsent(path.toLowerCase(Locale.ROOT), path));
         }
         return knownPaths;
     }
@@ -165,8 +170,9 @@ final class Guides {
             candidates.add(normalize(parent(from) + target));
         }
         for (String candidate : candidates) {
-            if (knownPaths().contains(candidate)) {
-                return Html.rel(from, candidate) + fragment;
+            String known = knownPaths().get(candidate);
+            if (known != null) {
+                return Html.rel(from, known) + fragment;
             }
         }
         if (target.startsWith("assets/") || target.startsWith("/assets/")) {
