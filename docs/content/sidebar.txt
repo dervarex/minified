@@ -45,14 +45,14 @@ Modules
     Points of Interest -> api/com.dervarex.minified.worlds.poi/
   Modloaders
     Fabric
-      Fabric -> guides/modloaders/fabric/ecosystem/fabric
+      Fabric -> guides/modloaders/fabric/fabric
       Fabric API -> guides/modloaders/fabric/ecosystem/fabric-api
       Fabric Loader -> guides/modloaders/fabric/ecosystem/fabric-loader
       Intermediary -> guides/modloaders/fabric/ecosystem/intermediary
       Mixins -> guides/modloaders/fabric/ecosystem/mixins
       Yarn -> guides/modloaders/fabric/ecosystem/yarn
     Quilt
-      Quilt -> guides/modloaders/quilt/ecosystem/quilt
+      Quilt -> guides/modloaders/quilt/quilt
       Intermediary -> guides/modloaders/quilt/ecosystem/intermediary
       Mixins -> guides/modloaders/quilt/ecosystem/mixins
       QSL -> guides/modloaders/quilt/ecosystem/qsl
