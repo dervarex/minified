@@ -68,7 +68,7 @@ public final class JavaManager {
 
     private static Path baseDir = defaultBaseDir();
 
-    private static volatile EventBus localEventBus = new EventBus();
+    private static volatile EventBus localEventBus = EventBus.global();
 
     private JavaManager() {
     }
@@ -78,16 +78,18 @@ public final class JavaManager {
      *
      * @param baseDir the directory where managed runtimes will be stored
      * @param eventBus the EventBus Events will be pushed to
+     * @deprecated use {@link #init(Path)} and subscribe on {@link EventBus#global()}
      */
+    @Deprecated(forRemoval = true)
     @API(status = API.Status.STABLE)
     public static synchronized void init(Path baseDir, EventBus eventBus) {
         Objects.requireNonNull(baseDir, "baseDir");
         JavaManager.baseDir = baseDir.toAbsolutePath();
-        localEventBus = eventBus == null ? new EventBus() : eventBus;
+        localEventBus = eventBus == null ? EventBus.global() : eventBus;
     }
     /**
      * Configures the root directory used for managed Java runtimes.
-     * Does not need an EventBus
+     * Posts to {@link EventBus#global()}
      *
      * @param baseDir the directory where managed runtimes will be stored
      */
@@ -95,7 +97,15 @@ public final class JavaManager {
     public static synchronized void init(Path baseDir) {
         Objects.requireNonNull(baseDir, "baseDir");
         JavaManager.baseDir = baseDir.toAbsolutePath();
-        localEventBus = new EventBus();
+        localEventBus = EventBus.global();
+    }
+
+    /**
+     * {@return the EventBus java events are posted to}
+     */
+    @API(status = API.Status.STABLE)
+    public static EventBus getEventBus() {
+        return localEventBus;
     }
 
     /**
@@ -237,11 +247,20 @@ public final class JavaManager {
      */
     @API(status = API.Status.STABLE)
     public static JavaInstallation ensureJavaVersion(int requiredMajorVersion) throws HttpException, IOException {
+        return ensureJavaVersion(requiredMajorVersion, localEventBus);
+    }
+
+    /**
+     * @deprecated only there so a launch with its own bus gets the java events, use {@link #ensureJavaVersion(int)}
+     */
+    @Deprecated(forRemoval = true)
+    @API(status = API.Status.INTERNAL)
+    public static JavaInstallation ensureJavaVersion(int requiredMajorVersion, EventBus eventBus) throws HttpException, IOException {
         JavaInstallation current = currentRuntime();
         if (requiredMajorVersion <= 0 || current.majorVersion() >= requiredMajorVersion) {
             return current;
         }
-        return ensureManagedJavaVersion(requiredMajorVersion);
+        return ensureManagedJavaVersion(requiredMajorVersion, eventBus != null ? eventBus : localEventBus);
     }
 
     /**
@@ -257,15 +276,24 @@ public final class JavaManager {
      */
     @API(status = API.Status.STABLE)
     public static JavaInstallation ensureExactJavaVersion(int requiredMajorVersion) throws HttpException, IOException {
+        return ensureExactJavaVersion(requiredMajorVersion, localEventBus);
+    }
+
+    /**
+     * @deprecated only there so a launch with its own bus gets the java events, use {@link #ensureExactJavaVersion(int)}
+     */
+    @Deprecated(forRemoval = true)
+    @API(status = API.Status.INTERNAL)
+    public static JavaInstallation ensureExactJavaVersion(int requiredMajorVersion, EventBus eventBus) throws HttpException, IOException {
         JavaInstallation current = currentRuntime();
         if (requiredMajorVersion <= 0 || current.majorVersion() == requiredMajorVersion) {
             return current;
         }
-        return ensureManagedJavaVersion(requiredMajorVersion);
+        return ensureManagedJavaVersion(requiredMajorVersion, eventBus != null ? eventBus : localEventBus);
     }
 
-    private static JavaInstallation ensureManagedJavaVersion(int requiredMajorVersion) throws HttpException, IOException {
-        localEventBus.post(new EnsureJavaVersionEvent(requiredMajorVersion));
+    private static JavaInstallation ensureManagedJavaVersion(int requiredMajorVersion, EventBus eventBus) throws HttpException, IOException {
+        eventBus.post(new EnsureJavaVersionEvent(requiredMajorVersion));
 
         Path runtimeRoot = runtimeInstallRoot()
                 .resolve(platformId())
@@ -324,8 +352,8 @@ public final class JavaManager {
                 );
 
                 try {
-                    downloadArchive(asset.downloadUrl(), asset.checksum(), archive);
-                    extractArchive(archive, installRoot, asset.packageName());
+                    downloadArchive(asset.downloadUrl(), asset.checksum(), archive, eventBus);
+                    extractArchive(archive, installRoot, asset.packageName(), eventBus);
 
                     Path installedExecutable = locateExecutable(installRoot);
                     if (!Files.exists(installedExecutable)) {
@@ -609,7 +637,7 @@ public final class JavaManager {
         return null;
     }
 
-    private static void downloadArchive(String url, String expectedChecksum, Path archive) throws IOException {
+    private static void downloadArchive(String url, String expectedChecksum, Path archive, EventBus eventBus) throws IOException {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .timeout(Duration.ofMinutes(10))
@@ -650,7 +678,7 @@ public final class JavaManager {
                     long now = System.currentTimeMillis();
                     if (now - lastEventTime >= 100) {
                         double progress = totalBytes > 0 ? (double) downloadedBytes / totalBytes : -1.0;
-                        localEventBus.post(new JavaArchiveDownloadEvent(progress, downloadedBytes, totalBytes, url));
+                        eventBus.post(new JavaArchiveDownloadEvent(progress, downloadedBytes, totalBytes, url));
                         lastEventTime = now;
                     }
                 }
@@ -658,7 +686,7 @@ public final class JavaManager {
 
             // final 100% event to ensure the listener notices the finish
             double finalProgress = totalBytes > 0 ? 1.0 : -1.0;
-            localEventBus.post(new JavaArchiveDownloadEvent(finalProgress, downloadedBytes, totalBytes, url));
+            eventBus.post(new JavaArchiveDownloadEvent(finalProgress, downloadedBytes, totalBytes, url));
 
             String actualChecksum = bytesToHex(digest.digest());
             if (!actualChecksum.equalsIgnoreCase(expectedChecksum)) {
@@ -677,25 +705,25 @@ public final class JavaManager {
         }
     }
 
-    private static void extractArchive(Path archive, Path destination, String packageName) throws IOException {
+    private static void extractArchive(Path archive, Path destination, String packageName, EventBus eventBus) throws IOException {
         if (packageName.endsWith(".zip")) {
-            extractZip(archive, destination);
+            extractZip(archive, destination, eventBus);
             return;
         }
         if (packageName.endsWith(".tar.gz") || packageName.endsWith(".tgz")) {
-            extractTarGz(archive, destination);
+            extractTarGz(archive, destination, eventBus);
             return;
         }
         throw new JavaRuntimeInstallException("Unsupported Java runtime archive format: " + packageName);
     }
 
-    private static void extractZip(Path archive, Path destination) throws IOException {
+    private static void extractZip(Path archive, Path destination, EventBus eventBus) throws IOException {
         try (ZipFile zipFile = new ZipFile(archive.toFile())) {
             int totalEntries = zipFile.size();
             int processedEntries = 0;
             long lastEventTime = System.currentTimeMillis();
 
-            localEventBus.post(new ExtractArchiveEvent(ArchiveType.zip, 0));
+            eventBus.post(new ExtractArchiveEvent(ArchiveType.zip, 0));
 
             Enumeration<? extends ZipEntry> entries = zipFile.entries();
             while (entries.hasMoreElements()) {
@@ -716,21 +744,21 @@ public final class JavaManager {
                     int progress = totalEntries > 0
                             ? (int) ((processedEntries * 100L) / totalEntries)
                             : 100;
-                    localEventBus.post(new ExtractArchiveEvent(ArchiveType.zip, progress));
+                    eventBus.post(new ExtractArchiveEvent(ArchiveType.zip, progress));
                     lastEventTime = now;
                 }
             }
         }
     }
 
-    private static void extractTarGz(Path archive, Path destination) throws IOException {
+    private static void extractTarGz(Path archive, Path destination, EventBus eventBus) throws IOException {
         long totalCompressedBytes = Files.size(archive);
         long lastEventTime = System.currentTimeMillis();
 
         try (CountingInputStream countingIn = new CountingInputStream(Files.newInputStream(archive));
              GZIPInputStream gzipInputStream = new GZIPInputStream(countingIn)) {
 
-            localEventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, 0));
+            eventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, 0));
 
             byte[] header = new byte[512];
             while (true) {
@@ -766,12 +794,12 @@ public final class JavaManager {
                     int progress = totalCompressedBytes > 0
                             ? (int) Math.min(99, (countingIn.getCount() * 100L) / totalCompressedBytes)
                             : -1;
-                    localEventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, progress));
+                    eventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, progress));
                     lastEventTime = now;
                 }
             }
 
-            localEventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, 100));
+            eventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, 100));
         }
     }
 

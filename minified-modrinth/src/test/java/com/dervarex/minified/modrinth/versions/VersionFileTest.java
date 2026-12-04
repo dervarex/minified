@@ -1,6 +1,6 @@
 package com.dervarex.minified.modrinth.versions;
 
-import com.dervarex.minified.events.EventBus;
+import com.dervarex.minified.modrinth.GlobalListeners;
 import com.dervarex.minified.modrinth.Modrinth;
 import com.dervarex.minified.events.Event;
 import com.dervarex.minified.modrinth.events.DownloadFinishedEvent;
@@ -15,6 +15,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -41,6 +42,9 @@ class VersionFileTest {
 
     @TempDir
     Path tempDir;
+
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
 
     private HttpServer server;
     private String baseUrl;
@@ -122,7 +126,8 @@ class VersionFileTest {
     @Test
     void downloadsAnywayButTellsTheLauncherWhenTheHashCannotBeChecked() {
         List<UnverifiedDownloadEvent> events = new ArrayList<>();
-        VersionFile file = file("/mod.jar", Map.of("blake3", "0".repeat(64)), bus(UnverifiedDownloadEvent.class, events));
+        listeners.subscribe(UnverifiedDownloadEvent.class, events::add);
+        VersionFile file = file("/mod.jar", Map.of("blake3", "0".repeat(64)));
 
         Path jar = file.download(tempDir);
 
@@ -135,7 +140,8 @@ class VersionFileTest {
     @Test
     void checkedDownloadsPostNoEvent() throws Exception {
         List<UnverifiedDownloadEvent> events = new ArrayList<>();
-        file("/mod.jar", Map.of("sha1", hash("SHA-1")), bus(UnverifiedDownloadEvent.class, events)).download(tempDir);
+        listeners.subscribe(UnverifiedDownloadEvent.class, events::add);
+        file("/mod.jar", Map.of("sha1", hash("SHA-1"))).download(tempDir);
 
         assertTrue(events.isEmpty());
     }
@@ -143,7 +149,8 @@ class VersionFileTest {
     @Test
     void postsStartProgressAndFinish() throws Exception {
         List<Event> events = new ArrayList<>();
-        Path jar = file("/mod.jar", Map.of("sha1", hash("SHA-1")), downloadEvents(events)).download(tempDir);
+        listenToDownloads(events);
+        Path jar = file("/mod.jar", Map.of("sha1", hash("SHA-1"))).download(tempDir);
 
         DownloadStartedEvent started = assertInstanceOf(DownloadStartedEvent.class, events.get(0));
         assertEquals("mod.jar", started.filename());
@@ -163,7 +170,8 @@ class VersionFileTest {
     void filesThatAreAlreadyThereOnlyPostFinished() throws Exception {
         Files.write(tempDir.resolve("mod.jar"), JAR);
         List<Event> events = new ArrayList<>();
-        file("/mod.jar", Map.of("sha1", hash("SHA-1")), downloadEvents(events)).download(tempDir);
+        listenToDownloads(events);
+        file("/mod.jar", Map.of("sha1", hash("SHA-1"))).download(tempDir);
 
         assertEquals(1, events.size());
         assertTrue(assertInstanceOf(DownloadFinishedEvent.class, events.get(0)).alreadyPresent());
@@ -172,7 +180,8 @@ class VersionFileTest {
     @Test
     void failedDownloadsDontPostFinished() {
         List<Event> events = new ArrayList<>();
-        VersionFile file = file("/mod.jar", Map.of("sha1", "0".repeat(40)), downloadEvents(events));
+        listenToDownloads(events);
+        VersionFile file = file("/mod.jar", Map.of("sha1", "0".repeat(40)));
 
         assertThrows(ModrinthHashMismatchException.class, () -> file.download(tempDir));
         assertTrue(events.stream().noneMatch(DownloadFinishedEvent.class::isInstance));
@@ -182,9 +191,8 @@ class VersionFileTest {
     void replacingABrokenFilePostsWhatWasWrong() throws Exception {
         Files.writeString(tempDir.resolve("mod.jar"), "half a mod");
         List<OutdatedFileReplacedEvent> events = new ArrayList<>();
-        EventBus eventBus = new EventBus();
-        eventBus.subscribe(OutdatedFileReplacedEvent.class, events::add);
-        VersionFile file = file("/mod.jar", Map.of("sha1", hash("SHA-1")), eventBus);
+        listeners.subscribe(OutdatedFileReplacedEvent.class, events::add);
+        VersionFile file = file("/mod.jar", Map.of("sha1", hash("SHA-1")));
 
         Path jar = file.download(tempDir);
 
@@ -195,32 +203,20 @@ class VersionFileTest {
                 events.get(0).actualHash());
     }
 
-    private static EventBus downloadEvents(List<Event> events) {
-        EventBus eventBus = new EventBus();
-        eventBus.subscribe(DownloadStartedEvent.class, events::add);
-        eventBus.subscribe(DownloadProgressEvent.class, events::add);
-        eventBus.subscribe(DownloadFinishedEvent.class, events::add);
-        return eventBus;
-    }
-
-    private static <E extends Event> EventBus bus(Class<E> type, List<E> events) {
-        EventBus eventBus = new EventBus();
-        eventBus.subscribe(type, events::add);
-        return eventBus;
+    private void listenToDownloads(List<Event> events) {
+        listeners.subscribe(DownloadStartedEvent.class, events::add);
+        listeners.subscribe(DownloadProgressEvent.class, events::add);
+        listeners.subscribe(DownloadFinishedEvent.class, events::add);
     }
 
     private VersionFile file(String path, Map<String, String> hashes) {
-        return file(path, hashes, new EventBus());
-    }
-
-    private VersionFile file(String path, Map<String, String> hashes, EventBus eventBus) {
         JsonObject hashesJson = new JsonObject();
         hashes.forEach(hashesJson::put);
         JsonObject json = new JsonObject();
         json.put("url", baseUrl + path);
         json.put("filename", "mod.jar");
         json.put("hashes", hashesJson);
-        return new VersionFile(Modrinth.connect(Modrinth.DEFAULT_BASE_URL, eventBus), json);
+        return new VersionFile(Modrinth.connect(), json);
     }
 
     private static String hash(String algorithm) throws Exception {

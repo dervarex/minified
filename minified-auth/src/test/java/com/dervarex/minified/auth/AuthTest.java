@@ -3,12 +3,12 @@ package com.dervarex.minified.auth;
 import com.dervarex.minified.auth.exceptions.AuthInitException;
 import com.dervarex.minified.auth.events.login.SessionRefreshFailedEvent;
 import com.dervarex.minified.auth.user.User;
-import com.dervarex.minified.events.EventBus;
 import com.dervarex.minified.java.JavaManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AuthTest {
     @TempDir
     Path tempDir;
+
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
 
     @BeforeEach
     void setUp() {
@@ -71,10 +74,8 @@ class AuthTest {
 
     @Test
     void loginWithSavedSession_postsTheReasonWhenTheSessionIsBroken() throws Exception {
-        EventBus eventBus = new EventBus();
         List<SessionRefreshFailedEvent> failures = new ArrayList<>();
-        eventBus.subscribe(SessionRefreshFailedEvent.class, failures::add);
-        AuthManager.init(tempDir, eventBus);
+        listeners.subscribe(SessionRefreshFailedEvent.class, failures::add);
         Files.writeString(tempDir.resolve("session.enc"), "not an encrypted session");
 
         assertNull(AuthManager.loginWithSavedSession());
@@ -87,8 +88,8 @@ class AuthTest {
     @Test
     void init_leavesJavaManagerAlone() {
         Path javaDir = tempDir.resolve("own-java");
-        JavaManager.init(javaDir, new EventBus());
-        AuthManager.init(tempDir, new EventBus());
+        JavaManager.init(javaDir);
+        AuthManager.init(tempDir);
         assertEquals(javaDir.toAbsolutePath(), JavaManager.getBaseDir());
     }
 

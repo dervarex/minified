@@ -37,21 +37,21 @@ public final class Modrinth {
     }
 
     /**
-     * {@return a client for the public Modrinth API at {@link #DEFAULT_BASE_URL}, with its own EventBus}
+     * {@return a client for the public Modrinth API at {@link #DEFAULT_BASE_URL}, posting to {@link EventBus#global()}}
      */
     public static Modrinth connect() {
         return connect(DEFAULT_BASE_URL);
     }
 
     /**
-     * Creates a client for a Modrinth API at another URL, like a staging instance or a compatible mirror, with its own
-     * EventBus
+     * Creates a client for a Modrinth API at another URL, like a staging instance or a compatible mirror, posting to
+     * {@link EventBus#global()}
      *
      * @param baseUrl the Modrinth API URL
      * @return the client
      */
     public static Modrinth connect(String baseUrl) {
-        return connect(baseUrl, new EventBus());
+        return connect(baseUrl, EventBus.global());
     }
 
     /**
@@ -60,7 +60,9 @@ public final class Modrinth {
      * @param baseUrl  the Modrinth API URL, usually {@link #DEFAULT_BASE_URL}
      * @param eventBus the EventBus the client posts its events to
      * @return the client
+     * @deprecated use {@link #connect(String)} and subscribe on {@link EventBus#global()}
      */
+    @Deprecated(forRemoval = true)
     @API(status = API.Status.STABLE)
     public static Modrinth connect(String baseUrl, EventBus eventBus) {
         return new Modrinth(baseUrl, eventBus);

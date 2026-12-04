@@ -1,6 +1,7 @@
 package com.dervarex.minified.launch.launch;
 
 import com.dervarex.minified.events.EventBus;
+import com.dervarex.minified.launch.GlobalListeners;
 import com.dervarex.minified.launch.TestEnvironment;
 import com.dervarex.minified.launch.events.download.assets.DownloadAssetsEvent;
 import com.dervarex.minified.launch.events.control.StopGameEvent;
@@ -10,6 +11,7 @@ import com.dervarex.minified.launch.events.launch.GameStoppedEvent;
 import com.dervarex.minified.launch.launch.modding.fabric.FabricLoader;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
@@ -24,17 +26,19 @@ class LauncherTest {
     @TempDir
     Path tempDir;
 
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
+
     @Test
     void launch() {
         Launcher.launchMinecraft(
                 null,
-                TestEnvironment.config(tempDir)
+                TestEnvironment.config(tempDir, listeners)
         );
     }
 
     @Test
     void launchWithProgressOutput() {
-        EventBus eventBus = new EventBus();
         LaunchConfiguration launchConfiguration = new LaunchConfiguration.Builder()
                 .downloadThreads(10)
                 .launcherName("MinifiedLauncher")
@@ -44,10 +48,9 @@ class LauncherTest {
                 .jarFile(tempDir.resolve("jar/client.jar"))
                 .isDemoUser(false)
                 .loader(new FabricLoader("1.21.11", "0.16.14"))
-                .eventBus(eventBus)
                 .build();
 
-        eventBus.subscribe(DownloadAssetsEvent.class, event -> {
+        listeners.subscribe(DownloadAssetsEvent.class, event -> {
             System.out.printf(
                     "\rDownloading assets | %.2f%% | %s | %d/%d bytes",
                     event.progress() * 100,
@@ -59,7 +62,7 @@ class LauncherTest {
         });
         // we will not print the libs to the terminal, when I tried this I ended up creating an own terminal renderer... it should work in a gui though
 
-        eventBus.subscribe(DownloadClientJarEvent.class, event -> {
+        listeners.subscribe(DownloadClientJarEvent.class, event -> {
             System.out.printf("\rDownloading client.jar | %.2f%%", event.progress() * 100);
             System.out.flush();
         });
@@ -71,13 +74,12 @@ class LauncherTest {
 
     @Test
     void stopGame() {
-        LaunchConfiguration config = TestEnvironment.config(tempDir);
-        EventBus eventBus = config.getEventBus();
+        LaunchConfiguration config = TestEnvironment.config(tempDir, listeners);
         AtomicInteger exitCode = new AtomicInteger(Integer.MIN_VALUE);
-        eventBus.subscribe(GameStoppedEvent.class, event -> exitCode.set(event.exitCode()));
+        listeners.subscribe(GameStoppedEvent.class, event -> exitCode.set(event.exitCode()));
         // a few secs after game launch, we're gonna stop the game
-        eventBus.subscribe(GameProcessStartedEvent.class, event -> CompletableFuture.runAsync(
-                () -> eventBus.post(new StopGameEvent()),
+        listeners.subscribe(GameProcessStartedEvent.class, event -> CompletableFuture.runAsync(
+                () -> EventBus.global().post(new StopGameEvent()),
                 CompletableFuture.delayedExecutor(5, TimeUnit.SECONDS)
         ));
 

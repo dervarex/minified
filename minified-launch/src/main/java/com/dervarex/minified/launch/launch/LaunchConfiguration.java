@@ -112,7 +112,7 @@ public class LaunchConfiguration {
     private EventBus eventBus;
 
     private LaunchConfiguration(EventBus eventBus) {
-        this.eventBus = eventBus != null ? eventBus : new EventBus();
+        this.eventBus = eventBus != null ? eventBus : EventBus.global();
     }
 
     /**
@@ -166,7 +166,7 @@ public class LaunchConfiguration {
     public static class Builder {
 
         private final LaunchConfiguration config;
-        private EventBus eventBus = new EventBus();
+        private EventBus eventBus = EventBus.global();
 
         /**
          * Creates a builder with the defaults
@@ -500,11 +500,13 @@ public class LaunchConfiguration {
         /**
          * Sets the event bus everything gets posted to
          *
-         * @param eventBus the event bus, null creates a new one
+         * @param eventBus the event bus
          * @return this builder
+         * @deprecated everything gets posted to {@link EventBus#global()} already, subscribe there
          */
+        @Deprecated(forRemoval = true)
         public Builder eventBus(EventBus eventBus) {
-            this.eventBus = eventBus != null ? eventBus : new EventBus();
+            this.eventBus = eventBus != null ? eventBus : EventBus.global();
             return this;
         }
 

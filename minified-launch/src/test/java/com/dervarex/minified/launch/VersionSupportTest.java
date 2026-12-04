@@ -6,6 +6,7 @@ import com.dervarex.minified.launch.launch.LaunchConfiguration;
 import com.dervarex.minified.launch.launch.Launcher;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -23,6 +24,9 @@ class VersionSupportTest {
     @TempDir
     Path tempDir;
 
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
+
     @Test
     void launchHeadless() throws IOException {
         String loader = System.getProperty("matrix.loader", "vanilla");
@@ -33,13 +37,13 @@ class VersionSupportTest {
         String status;
         String message;
         try {
-            LaunchConfiguration config = TestEnvironment.config(tempDir);
+            LaunchConfiguration config = TestEnvironment.config(tempDir, listeners);
             if (loader.equalsIgnoreCase("forge") && hasEarlyWindow(mcVersion)) {
                 disableForgeEarlyWindow(config.getJarFile().toAbsolutePath().getParent());
             }
             AtomicInteger exitCode = new AtomicInteger(Integer.MIN_VALUE);
-            config.getEventBus().subscribe(GameStoppedEvent.class, event -> exitCode.set(event.exitCode()));
-            config.getEventBus().subscribe(LoaderInstallerOutputEvent.class, event -> System.out.println(event.message()));
+            listeners.subscribe(GameStoppedEvent.class, event -> exitCode.set(event.exitCode()));
+            listeners.subscribe(LoaderInstallerOutputEvent.class, event -> System.out.println(event.message()));
 
             Launcher.launchMinecraft(null, config);
 

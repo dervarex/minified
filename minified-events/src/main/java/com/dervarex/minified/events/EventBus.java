@@ -12,12 +12,32 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 @API(status = API.Status.STABLE)
 public final class EventBus {
+    private static final EventBus GLOBAL = new EventBus();
+
     private final Map<Class<?>, List<EventListener<?>>> listeners = new ConcurrentHashMap<>();
 
     /**
      * Creates an event bus without listeners
+     *
+     * @deprecated every module posts to {@link #global()}, subscribe there
      */
+    @Deprecated(forRemoval = true)
     public EventBus() {}
+
+    /**
+     * {@return the shared bus every module posts to}
+     * <p>
+     * Subscribe here once to get events from all other modules that post:
+     * <pre>{@code
+     * EventBus.global().subscribe(SomeEvent.class, event -> {
+     *     // ...
+     * });
+     * }</pre>
+     */
+    @API(status = API.Status.STABLE)
+    public static EventBus global() {
+        return GLOBAL;
+    }
 
     /**
      * Subscribes to an event

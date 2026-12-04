@@ -147,9 +147,7 @@ public class Launcher {
                     // if you give it java 21 it cries
                     requiredJavaVersion = 8;
                 }
-                javaInstallation = requiredJavaVersion == 8
-                        ? JavaManager.ensureExactJavaVersion(requiredJavaVersion)
-                        : JavaManager.ensureJavaVersion(requiredJavaVersion);
+                javaInstallation = ensureJava(requiredJavaVersion, context);
             } else {
                 javaInstallation = null;
             }
@@ -350,6 +348,13 @@ public class Launcher {
     }
 
 
+
+    @SuppressWarnings("removal")
+    private static JavaInstallation ensureJava(int requiredJavaVersion, LaunchContext context) throws HttpException, IOException {
+        return requiredJavaVersion == 8
+                ? JavaManager.ensureExactJavaVersion(requiredJavaVersion, context.getEventBus())
+                : JavaManager.ensureJavaVersion(requiredJavaVersion, context.getEventBus());
+    }
 
     /**
      * @return true for versions before 1.6, they log next to nothing (classic and rubydung don't even a sound system,

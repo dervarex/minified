@@ -1,11 +1,13 @@
 package com.dervarex.minified.launch.utils;
 
+import com.dervarex.minified.launch.GlobalListeners;
 import com.dervarex.minified.launch.TestEnvironment;
 import com.dervarex.minified.launch.events.environment.ConfigureX11EnvironmentEvent;
 import com.dervarex.minified.launch.launch.LaunchContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
@@ -22,6 +24,9 @@ class X11HelperTest {
 
     @TempDir
     Path tempDir;
+
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
 
     @Test
     void resolveDisplayPrefersLowestAvailableX11Socket() throws Exception {
@@ -91,7 +96,7 @@ class X11HelperTest {
 
         LaunchContext context = context();
         AtomicReference<String> posted = new AtomicReference<>();
-        context.getEventBus().subscribe(ConfigureX11EnvironmentEvent.class, event -> posted.set(event.display()));
+        listeners.subscribe(ConfigureX11EnvironmentEvent.class, event -> posted.set(event.display()));
 
         X11Helper.configureGraphicsEnvironment(processBuilder, tempDir, context);
 
@@ -117,6 +122,6 @@ class X11HelperTest {
     }
 
     private LaunchContext context() {
-        return new LaunchContext(null, TestEnvironment.config(tempDir));
+        return new LaunchContext(null, TestEnvironment.config(tempDir, listeners));
     }
 }

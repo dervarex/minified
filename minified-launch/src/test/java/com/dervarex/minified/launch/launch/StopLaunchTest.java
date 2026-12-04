@@ -2,12 +2,14 @@ package com.dervarex.minified.launch.launch;
 
 import com.dervarex.minified.events.EventBus;
 import com.dervarex.minified.events.type.connection.CheckConnectionEvent;
+import com.dervarex.minified.launch.GlobalListeners;
 import com.dervarex.minified.launch.TestEnvironment;
 import com.dervarex.minified.launch.events.control.StopGameEvent;
 import com.dervarex.minified.launch.events.download.libraries.DownloadLibrariesEvent;
 import com.dervarex.minified.launch.events.launch.GameStartEvent;
 import com.dervarex.minified.launch.events.launch.LaunchCancelledEvent;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -25,15 +27,17 @@ class StopLaunchTest {
     @TempDir
     Path tempDir;
 
+    @RegisterExtension
+    final GlobalListeners listeners = new GlobalListeners();
+
     @Test
     void stopBeforeDownloading() {
-        LaunchConfiguration config = TestEnvironment.config(tempDir);
-        EventBus eventBus = config.getEventBus();
+        LaunchConfiguration config = TestEnvironment.config(tempDir, listeners);
         AtomicInteger cancelled = new AtomicInteger();
         AtomicBoolean downloaded = new AtomicBoolean();
-        eventBus.subscribe(LaunchCancelledEvent.class, event -> cancelled.incrementAndGet());
-        eventBus.subscribe(DownloadLibrariesEvent.class, event -> downloaded.set(true));
-        eventBus.subscribe(CheckConnectionEvent.class, event -> eventBus.post(new StopGameEvent()));
+        listeners.subscribe(LaunchCancelledEvent.class, event -> cancelled.incrementAndGet());
+        listeners.subscribe(DownloadLibrariesEvent.class, event -> downloaded.set(true));
+        listeners.subscribe(CheckConnectionEvent.class, event -> EventBus.global().post(new StopGameEvent()));
 
         Launcher.launchMinecraft(null, config);
 
@@ -44,16 +48,15 @@ class StopLaunchTest {
 
     @Test
     void stopWhileDownloadingLibraries() throws IOException {
-        LaunchConfiguration config = TestEnvironment.config(tempDir);
-        EventBus eventBus = config.getEventBus();
+        LaunchConfiguration config = TestEnvironment.config(tempDir, listeners);
         AtomicInteger cancelled = new AtomicInteger();
         AtomicBoolean started = new AtomicBoolean();
         AtomicBoolean stopPosted = new AtomicBoolean();
-        eventBus.subscribe(LaunchCancelledEvent.class, event -> cancelled.incrementAndGet());
-        eventBus.subscribe(GameStartEvent.class, event -> started.set(true));
-        eventBus.subscribe(DownloadLibrariesEvent.class, event -> {
+        listeners.subscribe(LaunchCancelledEvent.class, event -> cancelled.incrementAndGet());
+        listeners.subscribe(GameStartEvent.class, event -> started.set(true));
+        listeners.subscribe(DownloadLibrariesEvent.class, event -> {
             if (event.progress() > 0.1 && stopPosted.compareAndSet(false, true)) {
-                eventBus.post(new StopGameEvent());
+                EventBus.global().post(new StopGameEvent());
             }
         });
 
