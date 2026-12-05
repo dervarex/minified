@@ -28,6 +28,9 @@ dependencies {
     implementation project(":minified-auth")
     implementation project(":minified-utils")
     implementation project(":minified-events")
+    // only for ModrinthProfileFiles, if you want to use it too then implement it yourself
+    compileOnly project(":minified-modrinth")
+    testImplementation project(":minified-modrinth")
     implementation 'org.apiguardian:apiguardian-api:1.1.2'
     implementation 'org.jsoup:jsoup:1.21.1'
 

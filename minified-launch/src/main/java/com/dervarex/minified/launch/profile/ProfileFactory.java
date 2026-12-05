@@ -108,7 +108,7 @@ public class ProfileFactory {
      */
     @API(status = API.Status.STABLE)
     public static Profile loadProfile(Path path) {
-        return loadProfile(path, null);
+        return loadProfile(path, (ProfileEnvironment) null);
     }
 
     /**
@@ -119,103 +119,151 @@ public class ProfileFactory {
      */
     @API(status = API.Status.STABLE)
     public static Profile loadProfile(Path path, ProfileEnvironment environment) {
+        return loadProfile(path, preview -> environment);
+    }
+
+    /**
+     * Load a profile and build the for this pc specific values
+     * <pre>{@code
+     * Profile profile = ProfileFactory.loadProfile(path, preview -> {
+     *     Path instance = instances.resolve(preview.mcVersion() + "-" + preview.metadata().id());
+     *     return ProfileEnvironment.of(instance.resolve("client.jar"), libraries, assets);
+     * });
+     * }</pre>
+     * @param path the path of the JSON file
+     * @param environment gets the {@link ProfilePreview} of the file and returns the local paths, may return null
+     *                    for profiles that have their own paths
+     * @return the profile, its metadata is the same as the one of the preview
+     */
+    @API(status = API.Status.STABLE)
+    public static Profile loadProfile(Path path, Function<ProfilePreview, ProfileEnvironment> environment) {
+        Objects.requireNonNull(environment, "environment");
         try {
-            JsonFile profileJson = new JsonFile(path);
-            JsonObject root = profileJson.asObject();
-
-            int formatVersion = root.has("formatVersion") ? root.get("formatVersion").asInt() : 1;
-            if (formatVersion > FORMAT_VERSION) {
-                throw new UnsupportedProfileFormatException(
-                        "Profile format " + formatVersion + " is newer than the supported format " + FORMAT_VERSION,
-                        formatVersion
-                );
-            }
-
-            JsonObject resolution = Objects.requireNonNull(root.getObject("resolution"), "Missing 'resolution' section");
-            JsonObject launcher = Objects.requireNonNull(root.getObject("launcher"), "Missing 'launcher' section");
-            JsonObject flags = Objects.requireNonNull(root.getObject("flags"), "Missing 'flags' section");
-            JsonObject launch = Objects.requireNonNull(root.getObject("launch"), "Missing 'launch' section");
-            JsonObject paths = root.getObject("paths");
-            JsonObject user = root.getObject("user");
-
-            if (paths == null && environment == null) {
-                throw new FailedToLoadProfileException(
-                        "Profile has no paths, it was probably exported for sharing. Load it with a ProfileEnvironment"
-                );
-            }
-
-            Loader loader = null;
-            if (launch.has("loader")) {
-                loader = deserializeLoader(launch.get("loader").asObject());
-            }
-
-            LaunchConfiguration.Builder builder = new LaunchConfiguration.Builder()
-                    .minRam(root.get("minRam").asInt())
-                    .maxRam(root.get("maxRam").asInt())
-                    .downloadThreads(root.get("downloadThreads").asInt())
-                    .launcherName(launcher.get("name").asString())
-                    .launcherVersion(launcher.get("version").asString())
-                    .isDemoUser(flags.get("demoUser").asBoolean());
-
-            if (user != null) {
-                builder.offlineUsername(user.get("offlineUsername").asString());
-            }
-
-            if (flags.get("customResolution").asBoolean()) {
-                builder.resolution(
-                        resolution.get("width").asInt(),
-                        resolution.get("height").asInt()
-                );
-            }
-
-            if (flags.has("fullscreen")) {
-                builder.fullscreen(flags.get("fullscreen").asBoolean());
-            }
-
-            if (paths != null) {
-                applyPaths(paths, builder);
-            }
-
-            if (environment != null) {
-                applyEnvironment(environment, builder);
-            }
-
-            if (launch.has("extraJvmArgs")) {
-                builder.extraJvmArgs(readStringList(launch.getArray("extraJvmArgs")));
-            }
-
-            if (launch.has("extraGameArgs")) {
-                builder.extraGameArgs(readStringList(launch.getArray("extraGameArgs")));
-            }
-
-            if (launch.has("captureGameOutput")) {
-                builder.captureGameOutput(launch.get("captureGameOutput").asBoolean());
-            }
-
-            JsonObject environmentVariables = launch.getObject("environment");
-            if (environmentVariables != null) {
-                for (String name : environmentVariables.keys()) {
-                    builder.environmentVariable(name, environmentVariables.getString(name));
-                }
-            }
-
-            builder.serverAddress(launch.getString("serverAddress"));
-
-            if (loader != null) {
-                builder.loader(loader);
-            }
-
-            JsonObject metadata = root.getObject("profile");
-            return new Profile(
-                    metadata != null ? readMetadata(metadata) : ProfileMetadata.builder().build(),
-                    builder.build(),
-                    readFiles(root.getArray("files"))
-            );
+            JsonObject root = new JsonFile(path).asObject();
+            ProfilePreview preview = readPreview(root);
+            return read(root, preview, environment.apply(preview));
         } catch (UnexpectedLoaderException | FailedToLoadProfileException e) {
             throw e;
         } catch (IOException | RuntimeException e) {
             throw new FailedToLoadProfileException("Failed to load profile", e);
         }
+    }
+
+    /**
+     * Read only the format version, metadata and loader of a profile, for example to decide where its instance
+     * should go before loading it with {@link #loadProfile(Path, ProfileEnvironment)}
+     * @param path the path of the JSON file
+     * @return what the profile says about itself
+     */
+    @API(status = API.Status.STABLE)
+    public static ProfilePreview peek(Path path) {
+        try {
+            return readPreview(new JsonFile(path).asObject());
+        } catch (UnexpectedLoaderException | FailedToLoadProfileException e) {
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            throw new FailedToLoadProfileException("Failed to read profile", e);
+        }
+    }
+
+    private static ProfilePreview readPreview(JsonObject root) {
+        int formatVersion = root.has("formatVersion") ? root.get("formatVersion").asInt() : 1;
+        if (formatVersion > FORMAT_VERSION) {
+            throw new UnsupportedProfileFormatException(
+                    "Profile format " + formatVersion + " is newer than the supported format " + FORMAT_VERSION,
+                    formatVersion
+            );
+        }
+
+        JsonObject launch = Objects.requireNonNull(root.getObject("launch"), "Missing 'launch' section");
+        Loader loader = launch.has("loader") ? deserializeLoader(launch.get("loader").asObject()) : null;
+
+        JsonObject metadata = root.getObject("profile");
+        return new ProfilePreview(
+                formatVersion,
+                metadata != null ? readMetadata(metadata) : ProfileMetadata.builder().build(),
+                loader,
+                root.getObject("paths") != null
+        );
+    }
+
+    private static Profile read(JsonObject root, ProfilePreview preview, ProfileEnvironment environment) {
+        JsonObject resolution = Objects.requireNonNull(root.getObject("resolution"), "Missing 'resolution' section");
+        JsonObject launcher = Objects.requireNonNull(root.getObject("launcher"), "Missing 'launcher' section");
+        JsonObject flags = Objects.requireNonNull(root.getObject("flags"), "Missing 'flags' section");
+        JsonObject launch = Objects.requireNonNull(root.getObject("launch"), "Missing 'launch' section");
+        JsonObject paths = root.getObject("paths");
+        JsonObject user = root.getObject("user");
+
+        if (paths == null && environment == null) {
+            throw new FailedToLoadProfileException(
+                    "Profile has no paths, it was probably exported for sharing. Load it with a ProfileEnvironment"
+            );
+        }
+
+        Loader loader = preview.loader();
+
+        LaunchConfiguration.Builder builder = new LaunchConfiguration.Builder()
+                .minRam(root.get("minRam").asInt())
+                .maxRam(root.get("maxRam").asInt())
+                .downloadThreads(root.get("downloadThreads").asInt())
+                .launcherName(launcher.get("name").asString())
+                .launcherVersion(launcher.get("version").asString())
+                .isDemoUser(flags.get("demoUser").asBoolean());
+
+        if (user != null) {
+            builder.offlineUsername(user.get("offlineUsername").asString());
+        }
+
+        if (flags.get("customResolution").asBoolean()) {
+            builder.resolution(
+                    resolution.get("width").asInt(),
+                    resolution.get("height").asInt()
+            );
+        }
+
+        if (flags.has("fullscreen")) {
+            builder.fullscreen(flags.get("fullscreen").asBoolean());
+        }
+
+        if (paths != null) {
+            applyPaths(paths, builder);
+        }
+
+        if (environment != null) {
+            applyEnvironment(environment, builder);
+        }
+
+        if (launch.has("extraJvmArgs")) {
+            builder.extraJvmArgs(readStringList(launch.getArray("extraJvmArgs")));
+        }
+
+        if (launch.has("extraGameArgs")) {
+            builder.extraGameArgs(readStringList(launch.getArray("extraGameArgs")));
+        }
+
+        if (launch.has("captureGameOutput")) {
+            builder.captureGameOutput(launch.get("captureGameOutput").asBoolean());
+        }
+
+        JsonObject environmentVariables = launch.getObject("environment");
+        if (environmentVariables != null) {
+            for (String name : environmentVariables.keys()) {
+                builder.environmentVariable(name, environmentVariables.getString(name));
+            }
+        }
+
+        builder.serverAddress(launch.getString("serverAddress"));
+
+        if (loader != null) {
+            builder.loader(loader);
+        }
+
+        return new Profile(
+                preview.metadata(),
+                builder.build(),
+                readFiles(root.getArray("files"))
+        );
     }
 
     private static void write(JsonFile profileJson, Path path) {

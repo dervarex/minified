@@ -80,6 +80,8 @@ val profile = Profile(
 
 `ProfileFile.fromFile` reads the hashes and size of a file that is already in the game directory. It has no download URL, so whoever gets the profile has to copy it over by hand
 
+If you use `minified-modrinth`, `ModrinthProfileFiles.fromVersion(version)` fills in the hashes, size, download URL, client/server sides and source of a Modrinth `Version` for you. The directory is guessed from the loaders of the version (`shaderpacks`, `resourcepacks` or `mods`), pass it as a second argument to pick it yourself. `minified-modrinth` is an optional dependency of `minified-launch`, so add it to your build if you want this
+
 ## 2. Sharing a Profile
 
 The paths and the offline username only make sense on your machine. `ProfileFactory.export` leaves them out:
@@ -123,6 +125,40 @@ val shared = ProfileFactory.loadProfile(
 
 val missing = ProfileInstaller.install(shared)
 Launcher.launchMinecraft(user, shared.configuration())
+```
+
+  </TabItem>
+</Tabs>
+
+Your instance folder often depends on the Minecraft version or loader of the profile, which you only know after reading it. `ProfileFactory.peek(path)` reads just the format version, metadata and loader. Or pass a function to `loadProfile`, it gets that `ProfilePreview` and returns the `ProfileEnvironment`:
+
+<Tabs>
+  <TabItem label="Java">
+
+```java
+Profile shared = ProfileFactory.loadProfile(Path.of("survival.json"), preview -> {
+    Path instance = Path.of("<instances>", preview.mcVersion() + "-" + preview.metadata().id());
+    return ProfileEnvironment.of(
+            instance.resolve("client.jar"),
+            Path.of("<libraries-directory>"),
+            Path.of("<assets-directory>")
+    );
+});
+```
+
+  </TabItem>
+
+  <TabItem label="Kotlin">
+
+```kotlin
+val shared = ProfileFactory.loadProfile(Path.of("survival.json")) { preview ->
+    val instance = Path.of("<instances>", "${preview.mcVersion()}-${preview.metadata().id()}")
+    ProfileEnvironment.of(
+        instance.resolve("client.jar"),
+        Path.of("<libraries-directory>"),
+        Path.of("<assets-directory>")
+    )
+}
 ```
 
   </TabItem>
