@@ -137,6 +137,22 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
 
+      - name: Collect jars
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir dist
+          cp minified-*/build/libs/minified-*-"$VERSION".jar \
+             minified-*/build/libs/minified-*-"$VERSION"-sources.jar \
+             minified-*/build/libs/minified-*-"$VERSION"-javadoc.jar dist/
+          ls -l dist
+
+      - name: Upload jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-jars
+          path: dist/*.jar
+          if-no-files-found: error
+
   # Makes the GitHub release draft once Maven Central has it. Intro will be manually written, same goes for Releasing it
   draft-release:
     name: Draft GitHub release
@@ -149,13 +165,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Download jars
+        uses: actions/download-artifact@v4
+        with:
+          name: release-jars
+          path: dist
+
       - name: Create draft with generated notes
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "release $TAG already exists, we'll leave that alone, exiting"
+            echo "release $TAG already exists, only attaching the jars"
+            gh release upload "$TAG" dist/*.jar --clobber
             exit 0
           fi
           PREVIOUS="$({ git tag --list 'v*'; echo "$TAG"; } | sort -uV | grep -Fx -B1 "$TAG" | head -n1)"
@@ -183,4 +206,4 @@ jobs:
             echo '```'
           } > notes.md
 
-          gh release create "$TAG" --draft --verify-tag --title "Minified $TAG" --notes-file notes.md
+          gh release create "$TAG" --draft --verify-tag --title "Minified $TAG" --notes-file notes.md dist/*.jar
