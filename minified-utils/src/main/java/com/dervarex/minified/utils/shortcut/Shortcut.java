@@ -228,7 +228,7 @@ public final class Shortcut {
          * Builds the shortcut <br>
          * Without an os, we use the current one. <br>
          * Without a name, it's the program's file name without the extension. <br>
-         * Without a shortcut path, it goes on the desktop, or into ~/.local/share/applications on Linux
+         * Without a shortcut path, it goes on the desktop, or into $XDG_DATA_HOME/applications (default ~/.local/share/applications) on Linux
          *
          * @throws IllegalStateException if the exec path is missing
          * @throws IllegalArgumentException if the name is missing and the exec path has no file name

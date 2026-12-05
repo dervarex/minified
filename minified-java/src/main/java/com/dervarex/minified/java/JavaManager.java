@@ -18,6 +18,7 @@ import com.dervarex.minified.utils.json.JsonArray;
 import com.dervarex.minified.utils.json.JsonFile;
 import com.dervarex.minified.utils.json.JsonObject;
 import com.dervarex.minified.utils.json.JsonValue;
+import com.dervarex.minified.utils.os.XdgDirs;
 import org.apiguardian.api.API;
 
 import java.io.EOFException;
@@ -946,7 +947,7 @@ public final class JavaManager {
             }
             return Path.of(System.getProperty("user.home"), "AppData", "Roaming", "Minified", "java").toAbsolutePath();
         }
-        return Path.of(System.getProperty("user.home"), ".local", "share", "Minified", "java").toAbsolutePath();
+        return XdgDirs.dataHome().resolve("Minified").resolve("java").toAbsolutePath();
     }
 
     private static String sanitizeSegment(String value) {

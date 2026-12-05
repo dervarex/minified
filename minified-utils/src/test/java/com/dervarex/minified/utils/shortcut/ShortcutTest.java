@@ -1,6 +1,7 @@
 package com.dervarex.minified.utils.shortcut;
 
 import com.dervarex.minified.utils.os.OS;
+import com.dervarex.minified.utils.os.XdgDirs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -27,7 +28,7 @@ class ShortcutTest {
                     .build();
 
             assertEquals("Minified Launcher", shortcut.name());
-            assertEquals(tempDir.resolve(".local/share/applications/minified-launcher.desktop"), shortcut.shortcutPath());
+            assertEquals(XdgDirs.dataHome().resolve("applications/minified-launcher.desktop"), shortcut.shortcutPath());
         } finally {
             System.setProperty("user.home", originalHome);
         }

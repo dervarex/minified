@@ -1,6 +1,7 @@
 package com.dervarex.minified.utils.shortcut.writer;
 
 import com.dervarex.minified.utils.os.OS;
+import com.dervarex.minified.utils.os.XdgDirs;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -29,7 +30,7 @@ public final class ShortcutSupport {
     }
 
     /**
-     * {@return the desktop on Windows and macOS, ~/.local/share/applications on Linux}
+     * {@return the desktop on Windows and macOS, $XDG_DATA_HOME/applications (default ~/.local/share/applications) on Linux}
      *
      * @param os the os
      * @param name the shortcut name
@@ -41,7 +42,7 @@ public final class ShortcutSupport {
         return switch (os) {
             case WINDOWS -> home.resolve("Desktop").resolve(safe + ".lnk");
             case MACOS -> home.resolve("Desktop").resolve(safe + ".command");
-            case LINUX, UNKNOWN -> home.resolve(".local/share/applications")
+            case LINUX, UNKNOWN -> XdgDirs.dataHome().resolve("applications")
                     .resolve(safe.toLowerCase().replace(' ', '-') + ".desktop");
         };
     }
