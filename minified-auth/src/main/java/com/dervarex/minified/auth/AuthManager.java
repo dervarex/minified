@@ -69,7 +69,7 @@ public class AuthManager {
      * @throws AuthInitException if the directory can't be created or the master key can't be loaded or created
      * @deprecated use {@link #init(Path)} and subscribe on {@link EventBus#global()}
      */
-    @Deprecated(forRemoval = true)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
     @API(status = API.Status.STABLE)
     public static void init(Path baseDir, EventBus eventBus) {
         AuthManager.eventBus = eventBus != null ? eventBus : EventBus.global();
@@ -102,7 +102,7 @@ public class AuthManager {
      * @throws AuthInitException if the directory can't be created or the master key can't be loaded or created
      * @deprecated use {@link #init(String)} and subscribe on {@link EventBus#global()}
      */
-    @Deprecated(forRemoval = true)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
     @API(status = API.Status.STABLE)
     public static void init(String launcherName, EventBus eventBus) {
         AuthManager.eventBus = eventBus != null ? eventBus : EventBus.global();
@@ -139,7 +139,7 @@ public class AuthManager {
     /**
      * {@return the EventBus auth events are posted to, {@link EventBus#global()} before init}
      */
-    @API(status = API.Status.STABLE)
+    @API(status = API.Status.STABLE, since = "v4.2.0")
     public static EventBus getEventBus() {
         return eventBus != null ? eventBus : EventBus.global();
     }

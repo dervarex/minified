@@ -21,7 +21,7 @@ public final class EventBus {
      *
      * @deprecated every module posts to {@link #global()}, subscribe there
      */
-    @Deprecated(forRemoval = true)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
     public EventBus() {}
 
     /**
@@ -34,7 +34,7 @@ public final class EventBus {
      * });
      * }</pre>
      */
-    @API(status = API.Status.STABLE)
+    @API(status = API.Status.STABLE, since = "v4.2.0")
     public static EventBus global() {
         return GLOBAL;
     }

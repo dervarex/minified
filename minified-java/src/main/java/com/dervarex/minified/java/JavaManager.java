@@ -81,7 +81,7 @@ public final class JavaManager {
      * @param eventBus the EventBus Events will be pushed to
      * @deprecated use {@link #init(Path)} and subscribe on {@link EventBus#global()}
      */
-    @Deprecated(forRemoval = true)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
     @API(status = API.Status.STABLE)
     public static synchronized void init(Path baseDir, EventBus eventBus) {
         Objects.requireNonNull(baseDir, "baseDir");
@@ -104,7 +104,7 @@ public final class JavaManager {
     /**
      * {@return the EventBus java events are posted to}
      */
-    @API(status = API.Status.STABLE)
+    @API(status = API.Status.STABLE, since = "v4.2.0")
     public static EventBus getEventBus() {
         return localEventBus;
     }
@@ -254,8 +254,8 @@ public final class JavaManager {
     /**
      * @deprecated only there so a launch with its own bus gets the java events, use {@link #ensureJavaVersion(int)}
      */
-    @Deprecated(forRemoval = true)
-    @API(status = API.Status.INTERNAL)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
+    @API(status = API.Status.INTERNAL, since = "v4.2.0")
     public static JavaInstallation ensureJavaVersion(int requiredMajorVersion, EventBus eventBus) throws HttpException, IOException {
         JavaInstallation current = currentRuntime();
         if (requiredMajorVersion <= 0 || current.majorVersion() >= requiredMajorVersion) {
@@ -283,8 +283,8 @@ public final class JavaManager {
     /**
      * @deprecated only there so a launch with its own bus gets the java events, use {@link #ensureExactJavaVersion(int)}
      */
-    @Deprecated(forRemoval = true)
-    @API(status = API.Status.INTERNAL)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
+    @API(status = API.Status.INTERNAL, since = "v4.2.0")
     public static JavaInstallation ensureExactJavaVersion(int requiredMajorVersion, EventBus eventBus) throws HttpException, IOException {
         JavaInstallation current = currentRuntime();
         if (requiredMajorVersion <= 0 || current.majorVersion() == requiredMajorVersion) {

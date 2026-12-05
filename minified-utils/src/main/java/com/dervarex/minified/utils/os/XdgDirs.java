@@ -9,7 +9,7 @@ import java.util.function.UnaryOperator;
  * The XDG base directories from the
  * <a href="https://specifications.freedesktop.org/basedir-spec/latest/">freedesktop spec</a>
  */
-@API(status = API.Status.EXPERIMENTAL)
+@API(status = API.Status.EXPERIMENTAL, since = "v4.2.0")
 public final class XdgDirs {
 
     private XdgDirs() {

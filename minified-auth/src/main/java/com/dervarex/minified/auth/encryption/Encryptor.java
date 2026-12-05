@@ -185,7 +185,7 @@ public class Encryptor {
      *
      * @deprecated only here to migrate old sessions, will be removed in v5.0.0
      */
-    @Deprecated(forRemoval = true)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
     private static String decryptLegacy(byte[] raw, SecretKey key) throws GeneralSecurityException {
         byte[] encrypted = Base64.getDecoder().decode(raw);
         Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");

@@ -504,7 +504,7 @@ public class LaunchConfiguration {
          * @return this builder
          * @deprecated everything gets posted to {@link EventBus#global()} already, subscribe there
          */
-        @Deprecated(forRemoval = true)
+        @Deprecated(forRemoval = true, since = "v4.2.0")
         public Builder eventBus(EventBus eventBus) {
             this.eventBus = eventBus != null ? eventBus : EventBus.global();
             return this;

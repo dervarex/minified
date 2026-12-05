@@ -10,6 +10,6 @@ import org.apiguardian.api.API;
  *
  * @param SessionFile the session file that was migrated
  */
-@API(status = API.Status.STABLE)
+@API(status = API.Status.STABLE, since = "v4.2.0")
 public record MigrateEncryptedSessionEvent(Path SessionFile) implements Event {
 }

@@ -24,7 +24,7 @@ import java.util.Set;
  * Writes files that only the current user may read, {@code chmod 600} on POSIX systems,
  * an ACL with only the owner on Windows (should work)
  */
-@API(status = API.Status.INTERNAL, consumers = {"com.dervarex.minified.auth.*"})
+@API(status = API.Status.INTERNAL, consumers = {"com.dervarex.minified.auth.*"}, since = "v4.2.0")
 final class SecureFiles {
 
     private SecureFiles() {}

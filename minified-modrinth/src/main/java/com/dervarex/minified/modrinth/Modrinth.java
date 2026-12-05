@@ -62,7 +62,7 @@ public final class Modrinth {
      * @return the client
      * @deprecated use {@link #connect(String)} and subscribe on {@link EventBus#global()}
      */
-    @Deprecated(forRemoval = true)
+    @Deprecated(forRemoval = true, since = "v4.2.0")
     @API(status = API.Status.STABLE)
     public static Modrinth connect(String baseUrl, EventBus eventBus) {
         return new Modrinth(baseUrl, eventBus);
