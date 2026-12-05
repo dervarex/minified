@@ -77,7 +77,7 @@ if [[ -z "$TARGET" ]]; then
   command -v python3 >/dev/null || fail "python3 is needed for the setup screen, or pass a version"
   CHOICE="$(mktemp)"
   trap 'rm -f "$CHOICE"' EXIT
-  python3 "$ROOT/scripts/release-tui.py" "$CURRENT" "$HIGHEST" "$CHOICE" || { gum style --foreground 3 "Cancelled."; exit 1; }
+  python3 "$ROOT/scripts/release/release-tui.py" "$CURRENT" "$HIGHEST" "$CHOICE" || { gum style --foreground 3 "Cancelled."; exit 1; }
   read -r VERSION TESTS WATCH DRY_PICK <"$CHOICE"
   [[ "$DRY_PICK" == 1 ]] && DRY=1
 else
@@ -148,11 +148,11 @@ else
   fi
 fi
 
-# see scripts/ApplySince.java
+# see scripts/release/ApplySince.java
 SINCE_COUNT=0
 if [[ "$LATEST_TAG" != 0.0.0 ]]; then
   command -v java >/dev/null || fail "java is needed to mark the new APIs with since"
-  SINCE_PLAN="$(java "$ROOT/scripts/ApplySince.java" "v$LATEST_TAG" "$TAG" --dry)" || fail "checking for new APIs failed"
+  SINCE_PLAN="$(java "$ROOT/scripts/release/ApplySince.java" "v$LATEST_TAG" "$TAG" --dry)" || fail "checking for new APIs failed"
   SINCE_COUNT="$(tail -n1 <<<"$SINCE_PLAN" | sed -n 's/.* on \([0-9]*\) declaration.*/\1/p')"
   if [[ "$SINCE_COUNT" -gt 0 ]]; then
     step "New since v$LATEST_TAG"
@@ -240,7 +240,7 @@ ok "build.gradle and the README are $VERSION"
 SINCE_FILES=()
 if [[ $SINCE_COUNT -gt 0 ]]; then
   if [[ $DRY -eq 0 ]]; then
-    java "$ROOT/scripts/ApplySince.java" "v$LATEST_TAG" "$TAG" >/dev/null || { undo; fail "adding since failed"; }
+    java "$ROOT/scripts/release/ApplySince.java" "v$LATEST_TAG" "$TAG" >/dev/null || { undo; fail "adding since failed"; }
     mapfile -t SINCE_FILES < <(git diff --name-only -- '*.java')
     [[ ${#SINCE_FILES[@]} -gt 0 ]] && UNDO+=("git checkout --quiet -- $(printf '%q ' "${SINCE_FILES[@]}")")
   fi
