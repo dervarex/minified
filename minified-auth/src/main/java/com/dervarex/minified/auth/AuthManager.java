@@ -13,6 +13,7 @@ import com.dervarex.minified.events.EventBus;
 import com.dervarex.minified.utils.exceptions.NoConnectionException;
 import com.dervarex.minified.utils.network.NetworkUtil;
 import com.dervarex.minified.utils.os.OS;
+import com.dervarex.minified.utils.os.XdgDirs;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import net.lenni0451.commons.httpclient.HttpClient;
@@ -107,17 +108,17 @@ public class AuthManager {
         AuthManager.eventBus = eventBus != null ? eventBus : EventBus.global();
         OS os = OS.getCurrentOS();
 
-        switch (os) {
-            case LINUX:
-                BASE_DIR = Path.of(System.getProperty("user.home"), ".local", "share");
-            case MACOS:
-                Path.of(System.getProperty("user.home"), "Library", "Application Support");
-                break;
-            case WINDOWS:
-                BASE_DIR = Path.of(System.getenv("APPDATA"));
-                break;
-        }
-        BASE_DIR = BASE_DIR.resolve(launcherName);
+        Path dataDir = switch (os) {
+            case MACOS -> Path.of(System.getProperty("user.home"), "Library", "Application Support");
+            case WINDOWS -> {
+                String appData = System.getenv("APPDATA");
+                yield appData != null && !appData.isBlank()
+                        ? Path.of(appData)
+                        : Path.of(System.getProperty("user.home"), "AppData", "Roaming");
+            }
+            case LINUX, UNKNOWN -> XdgDirs.dataHome();
+        };
+        BASE_DIR = dataDir.resolve(launcherName);
         SESSION_FILE = BASE_DIR.resolve("session.enc");
         SESSIONS_DIR = BASE_DIR.resolve("sessions");
         KEY_FILE = BASE_DIR.resolve("master.key");

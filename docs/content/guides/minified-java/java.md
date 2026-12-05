@@ -30,7 +30,7 @@ Reach for `JavaManager` directly when you want to resolve or pre-download a runt
 
 ## 3. Initializing the Java Manager
 
-`JavaManager` keeps its runtime cache under a static, class-wide directory - by default a user-specific application data folder (`%APPDATA%\Minified\java` on Windows, `~/Library/Application Support/Minified/java` on macOS, `~/.local/share/Minified/java` on Linux). Call `init(...)` to override it:
+`JavaManager` keeps its runtime cache under a static, class-wide directory - by default a user-specific application data folder (`%APPDATA%\Minified\java` on Windows, `~/Library/Application Support/Minified/java` on macOS, `$XDG_DATA_HOME/Minified/java` on Linux, falling back to `~/.local/share/Minified/java` if `XDG_DATA_HOME` is unset). Call `init(...)` to override it:
 
 <Tabs>
   <TabItem label="Java">
