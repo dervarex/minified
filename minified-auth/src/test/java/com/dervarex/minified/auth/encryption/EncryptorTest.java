@@ -6,13 +6,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.EnumSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 // Apparently underscores are more readable than a method named loadEncryptedSessionwithValidBase64ButGarbagethrowsException... someone really could've mentioned that beforehand.
 class EncryptorTest {
@@ -89,7 +96,7 @@ class EncryptorTest {
     }
 
     @Test
-    void saveEncryptedSession_writesBase64EncodedData() throws Exception {
+    void saveEncryptedSession_writesPrefixedBase64EncodedData() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.addProperty("token", "super-secret-value");
@@ -97,8 +104,9 @@ class EncryptorTest {
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
 
         assertTrue(Files.exists(sessionFile));
-        byte[] raw = Files.readAllBytes(sessionFile);
-        byte[] decoded = Base64.getDecoder().decode(raw);
+        String raw = Files.readString(sessionFile);
+        assertTrue(raw.startsWith(Encryptor.FORMAT_PREFIX));
+        byte[] decoded = payload(sessionFile);
 
         assertTrue(decoded.length > 0, "decoded payload must not be empty");
         assertFalse(new String(decoded).contains("super-secret-value"),
@@ -272,13 +280,127 @@ class EncryptorTest {
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
 
         // cut the ciphertext in half
-        byte[] raw = Files.readAllBytes(sessionFile);
-        byte[] decoded = Base64.getDecoder().decode(raw);
+        byte[] decoded = payload(sessionFile);
         byte[] truncated = new byte[decoded.length / 2];
         System.arraycopy(decoded, 0, truncated, 0, truncated.length);
-        Files.write(sessionFile, Base64.getEncoder().encode(truncated));
+        writePayload(sessionFile, truncated);
 
         assertThrows(Exception.class,
                 () -> Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+    }
+
+    @Test
+    void loadEncryptedSession_withModifiedCiphertext_throwsException() throws Exception {
+        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+        JsonObject session = new JsonObject();
+        session.addProperty("token", "value");
+        Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
+
+        byte[] decoded = payload(sessionFile);
+        decoded[decoded.length / 2] ^= 1;
+        writePayload(sessionFile, decoded);
+
+        assertThrows(GeneralSecurityException.class,
+                () -> Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+    }
+
+    // GCM
+
+    @Test
+    void saveEncryptedSession_usesRandomIv() throws Exception {
+        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+        JsonObject session = new JsonObject();
+        session.addProperty("token", "value");
+
+        Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
+        byte[] first = Files.readAllBytes(sessionFile);
+        Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
+        byte[] second = Files.readAllBytes(sessionFile);
+
+        assertFalse(Arrays.equals(first, second), "the same session must not encrypt to the same bytes twice");
+    }
+
+    // Permissions
+
+    @Test
+    void createdFiles_areOnlyAccessibleByOwner() throws Exception {
+        assumeTrue(isPosix());
+        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+        Encryptor.saveEncryptedSession(new JsonObject(), key, sessionFile, eventBus);
+
+        assertEquals(OWNER_ONLY, Files.getPosixFilePermissions(keyFile));
+        assertEquals(OWNER_ONLY, Files.getPosixFilePermissions(sessionFile));
+    }
+
+    @Test
+    void loadOrCreateMasterKey_tightensExistingPermissions() throws Exception {
+        assumeTrue(isPosix());
+        Files.write(keyFile, new byte[32]);
+        Files.setPosixFilePermissions(keyFile, PosixFilePermissions.fromString("rw-r--r--"));
+
+        Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+
+        assertEquals(OWNER_ONLY, Files.getPosixFilePermissions(keyFile));
+    }
+
+    @Test
+    void loadOrCreateMasterKey_withInvalidLength_throwsException() throws Exception {
+        Files.write(keyFile, new byte[7]);
+
+        assertThrows(GeneralSecurityException.class, () -> Encryptor.loadOrCreateMasterKey(keyFile, eventBus));
+    }
+
+    // Legacy
+
+    @Test
+    void loadEncryptedSession_readsAndMigratesLegacyFormat() throws Exception {
+        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+        JsonObject session = new JsonObject();
+        session.addProperty("token", "legacy-value");
+        writeLegacy(sessionFile, session, key);
+
+        JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
+
+        assertEquals(session, loaded);
+        assertTrue(Files.readString(sessionFile).startsWith(Encryptor.FORMAT_PREFIX), "legacy file must be rewritten");
+        assertEquals(session, Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+    }
+
+    @Test
+    void migrateSession_migratesOnlyLegacyFiles() throws Exception {
+        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+        JsonObject session = new JsonObject();
+        session.addProperty("k", "v");
+        writeLegacy(sessionFile, session, key);
+
+        assertTrue(Encryptor.migrateSession(sessionFile, key, eventBus));
+        assertFalse(Encryptor.migrateSession(sessionFile, key, eventBus));
+        assertFalse(Encryptor.migrateSession(tempDir.resolve("missing.enc"), key, eventBus));
+        assertEquals(session, Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+    }
+
+    // Helpers
+
+    private static final Set<PosixFilePermission> OWNER_ONLY =
+            EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+
+    private boolean isPosix() {
+        return tempDir.getFileSystem().supportedFileAttributeViews().contains("posix");
+    }
+
+    private static byte[] payload(Path file) throws Exception {
+        String raw = Files.readString(file);
+        return Base64.getDecoder().decode(raw.substring(Encryptor.FORMAT_PREFIX.length()));
+    }
+
+    private static void writePayload(Path file, byte[] payload) throws Exception {
+        Files.writeString(file, Encryptor.FORMAT_PREFIX + Base64.getEncoder().encodeToString(payload));
+    }
+
+    /** Writes a session the way versions before v4.1.0 did */
+    static void writeLegacy(Path file, JsonObject session, SecretKey key) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES");
+        cipher.init(Cipher.ENCRYPT_MODE, key);
+        Files.write(file, Base64.getEncoder().encode(cipher.doFinal(session.toString().getBytes())));
     }
 }
