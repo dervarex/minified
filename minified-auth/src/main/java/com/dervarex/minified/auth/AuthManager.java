@@ -156,6 +156,12 @@ public class AuthManager {
             // without the master key no session can be saved or loaded, better fail now than on the first login
             throw new AuthInitException("Failed to initialize the AuthManager in " + BASE_DIR, e);
         }
+        try {
+            // TODO v5.0.0: remove, together with the legacy decryption in Encryptor
+            SessionMigration.migrate(BASE_DIR, eventBus);
+        } catch (Exception ignored) {
+            // a session that can't be migrated also can't be loaded
+        }
     }
 
     /**
