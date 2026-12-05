@@ -1,8 +1,8 @@
 {
-  "latest": "4.1.0",
+  "latest": "4.2.0",
   "repo": "https://github.com/dervarex/minified",
   "versions": [
-    "4.2.0-SNAPSHOT",
+    "4.2.0",
     "4.1.0",
     "4.0.4",
     "4.0.3",
