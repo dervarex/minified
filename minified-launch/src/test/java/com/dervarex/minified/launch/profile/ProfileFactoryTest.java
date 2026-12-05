@@ -181,6 +181,66 @@ class ProfileFactoryTest {
     }
 
     @Test
+    void peekReadsMetadataAndLoaderOfExportedProfiles() {
+        ProfileMetadata metadata = ProfileMetadata.builder().name("Shared").build();
+        Path shared = tempDir.resolve("shared.json");
+        ProfileFactory.export(new Profile(metadata, minimalConfiguration(new FabricLoader("1.21.11", "0.16.14")), List.of(SODIUM)), shared);
+
+        ProfilePreview preview = ProfileFactory.peek(shared);
+
+        assertEquals(ProfileFactory.FORMAT_VERSION, preview.formatVersion());
+        assertEquals(metadata, preview.metadata());
+        assertEquals(new FabricLoader("1.21.11", "0.16.14"), preview.loader());
+        assertEquals("1.21.11", preview.mcVersion());
+        assertTrue(preview.needsEnvironment());
+
+        Path saved = tempDir.resolve("saved.json");
+        ProfileFactory.save(minimalConfiguration(new VanillaLoader("1.21.11")), saved);
+        assertFalse(ProfileFactory.peek(saved).needsEnvironment());
+    }
+
+    @Test
+    void peekRejectsBrokenAndNewerProfiles() throws IOException {
+        Path broken = Files.writeString(tempDir.resolve("broken.json"), "{ nope");
+        assertThrows(FailedToLoadProfileException.class, () -> ProfileFactory.peek(broken));
+
+        Path newer = tempDir.resolve("newer.json");
+        ProfileFactory.save(minimalConfiguration(new VanillaLoader("1.21.11")), newer);
+        Files.writeString(newer, Files.readString(newer).replace("\"formatVersion\":2", "\"formatVersion\":3"));
+        assertThrows(UnsupportedProfileFormatException.class, () -> ProfileFactory.peek(newer));
+    }
+
+    @Test
+    void theEnvironmentCanDependOnTheProfile() {
+        Path shared = tempDir.resolve("shared.json");
+        ProfileFactory.export(new Profile(ProfileMetadata.builder().build(),
+                minimalConfiguration(new FabricLoader("1.21.11", "0.16.14")), List.of()), shared);
+
+        ProfilePreview[] seen = new ProfilePreview[1];
+        Profile loaded = ProfileFactory.loadProfile(shared, preview -> {
+            seen[0] = preview;
+            Path instance = tempDir.resolve("fabric-" + preview.mcVersion());
+            return ProfileEnvironment.of(instance.resolve("client.jar"), tempDir.resolve("l"), tempDir.resolve("a"));
+        });
+
+        assertEquals(tempDir.resolve("fabric-1.21.11/client.jar"), loaded.configuration().getJarFile());
+        assertEquals(seen[0].metadata(), loaded.metadata());
+    }
+
+    @Test
+    void theEnvironmentFunctionMayReturnNullForSavedProfiles() {
+        Path path = tempDir.resolve("profile.json");
+        LaunchConfiguration config = minimalConfiguration(new VanillaLoader("1.21.11"));
+        ProfileFactory.save(config, path);
+
+        assertEquals(config.getJarFile(), ProfileFactory.loadProfile(path, preview -> null).configuration().getJarFile());
+
+        Path shared = tempDir.resolve("shared.json");
+        ProfileFactory.export(new Profile(ProfileMetadata.builder().build(), config, List.of()), shared);
+        assertThrows(FailedToLoadProfileException.class, () -> ProfileFactory.loadProfile(shared, preview -> null));
+    }
+
+    @Test
     void loadsFormatVersionOne() throws IOException {
         Path profile = Files.writeString(tempDir.resolve("v1.json"), """
                 {

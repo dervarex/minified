@@ -47,6 +47,7 @@ module minified.minified.launch.main {
     requires org.jetbrains.annotations;
     requires org.jsoup;
     requires minified.minified.utils.main;
+    requires static minified.minified.modrinth.main;
     requires transitive org.apiguardian.api;
 
     exports com.dervarex.minified.launch.launch;
