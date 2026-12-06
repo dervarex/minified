@@ -166,11 +166,19 @@ jobs:
       && (needs.prepare.outputs.has_jobs == 'true' || needs.prepare.outputs.config_changed == 'true')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.MATRIX_APP_ID }}
+          private-key: ${{ secrets.MATRIX_APP_PRIVATE_KEY }}
+
       - uses: actions/checkout@v4
         with:
           ref: master
+          token: ${{ steps.app-token.outputs.token }}
 
       # only if nobody changed versions.toml on master while the matrix ran
       - name: Download versions.toml
@@ -214,9 +222,13 @@ jobs:
           python3 scripts/version-matrix/matrix.py render -o SUPPORTED_VERSIONS.svg
 
       - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BOT_ID=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${BOT_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
           git add SUPPORTED_VERSIONS.svg scripts/version-matrix/results.json scripts/version-matrix/versions.toml
           git diff --cached --quiet && echo "no changes" && exit 0
           if git diff --cached --quiet -- scripts/version-matrix/versions.toml; then
