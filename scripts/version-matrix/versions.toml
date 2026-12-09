@@ -12,7 +12,7 @@ versions = ["1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.19.4"
 
 [[group]]
 name = "26.x"
-versions = ["26.1", "26.1.2", "26.2", "26.3"]
+versions = ["26.1", "26.1.2", "26.2", "26.3", "26.4"]
 
 
 # Rows of the chart, drawn in this order.
@@ -21,20 +21,22 @@ versions = ["26.1", "26.1.2", "26.2", "26.3"]
 
 [loader.vanilla]
 label = "Vanilla"
-versions = ["rd-132211..1.2.5", "1.4.7..26.3"]
+versions = ["rd-132211..1.2.5", "1.4.7..26.4"]
 
 [loader.fabric]
 label = "Fabric"
-versions = ["1.14.4..26.3"]
+versions = ["1.14.4..26.4"]
 
 [loader.quilt]
 label = "Quilt"
 versions = ["1.14.4..26.3"]
+pending = ["26.4"]
 
 [loader.forge]
 label = "Forge"
 versions = ["1.2.5..26.3"]
+pending = ["26.4"]
 
 [loader.neoforge]
 label = "NeoForge"
-versions = ["1.20.1..26.3"]
+versions = ["1.20.1..26.4"]

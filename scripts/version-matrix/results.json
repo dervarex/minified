@@ -34,6 +34,7 @@
   {"loader": "vanilla", "mcVersion": "26.1.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:18.073344034Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "vanilla", "mcVersion": "26.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:22.723108519Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "vanilla", "mcVersion": "26.3", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:12.222824837Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
+  {"loader": "vanilla", "mcVersion": "26.4", "status": "pass", "message": "Reached main menu", "timestamp": "2026-12-09T16:20:20.284082924Z", "run": "https://github.com/dervarex/minified/actions/runs/48347423739"},
   {"loader": "fabric", "mcVersion": "1.14.4", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:02:56.240971516Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "fabric", "mcVersion": "1.15.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:09.599438794Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "fabric", "mcVersion": "1.16.5", "status": "pass", "message": "Reached main menu", "timestamp": "2026-10-03T09:05:54.664002590Z"},
@@ -52,6 +53,7 @@
   {"loader": "fabric", "mcVersion": "26.1.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:02:29.588175419Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "fabric", "mcVersion": "26.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:24.564876645Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "fabric", "mcVersion": "26.3", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:02:23.761910280Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
+  {"loader": "fabric", "mcVersion": "26.4", "status": "pass", "message": "Reached main menu", "timestamp": "2026-12-09T16:20:18.873744849Z", "run": "https://github.com/dervarex/minified/actions/runs/48347423739"},
   {"loader": "quilt", "mcVersion": "1.14.4", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:02:31.346600214Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "quilt", "mcVersion": "1.15.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:36.884537935Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "quilt", "mcVersion": "1.16.5", "status": "pass", "message": "Reached main menu", "timestamp": "2026-10-03T09:06:25.527536588Z"},
@@ -110,5 +112,6 @@
   {"loader": "neoforge", "mcVersion": "26.1", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:04:47.257779253Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "neoforge", "mcVersion": "26.1.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:04:23.498754592Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "neoforge", "mcVersion": "26.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:04:06.106142582Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
-  {"loader": "neoforge", "mcVersion": "26.3", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:04:52.292986142Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"}
+  {"loader": "neoforge", "mcVersion": "26.3", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:04:52.292986142Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
+  {"loader": "neoforge", "mcVersion": "26.4", "status": "pass", "message": "Reached main menu", "timestamp": "2026-12-09T16:20:37.829342633Z", "run": "https://github.com/dervarex/minified/actions/runs/48347423739"}
 ]
