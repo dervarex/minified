@@ -102,6 +102,7 @@
   {"loader": "forge", "mcVersion": "26.1.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-10-03T09:07:42.269094457Z"},
   {"loader": "forge", "mcVersion": "26.2", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:26.742259529Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
   {"loader": "forge", "mcVersion": "26.3", "status": "pass", "message": "Reached main menu", "timestamp": "2026-11-08T18:03:47.958867449Z", "run": "https://github.com/dervarex/minified/actions/runs/42507841953"},
+  {"loader": "forge", "mcVersion": "26.4", "status": "pass", "message": "Reached main menu", "timestamp": "2026-12-10T17:58:23.086413081Z", "run": "https://github.com/dervarex/minified/actions/runs/48610245006"},
   {"loader": "neoforge", "mcVersion": "1.20.1", "status": "pass", "message": "Reached main menu", "timestamp": "2026-10-03T09:07:41.297020764Z"},
   {"loader": "neoforge", "mcVersion": "1.20.4", "status": "pass", "message": "Reached main menu", "timestamp": "2026-10-03T09:48:28.138615087Z"},
   {"loader": "neoforge", "mcVersion": "1.20.6", "status": "pass", "message": "Reached main menu", "timestamp": "2026-10-03T09:48:18.795686513Z"},

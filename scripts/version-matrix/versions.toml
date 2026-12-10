@@ -34,8 +34,7 @@ pending = ["26.4"]
 
 [loader.forge]
 label = "Forge"
-versions = ["1.2.5..26.3"]
-pending = ["26.4"]
+versions = ["1.2.5..26.4"]
 
 [loader.neoforge]
 label = "NeoForge"
