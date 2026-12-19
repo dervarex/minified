@@ -13,3 +13,10 @@
 matrix-results/
 # local credentials
 .env
+
+# Eclipse Files (Zed uses this for language server appearantly)
+.project
+.classpath
+.factorypath
+.settings/
+bin/
