@@ -44,7 +44,7 @@ module minified.minified.launch.main {
     requires transitive minified.minified.auth.main;
     requires transitive minified.minified.events.main;
     requires minified.minified.java.main;
-    requires org.jetbrains.annotations;
+    requires static org.jetbrains.annotations;
     requires org.jsoup;
     requires minified.minified.utils.main;
     requires static minified.minified.modrinth.main;
