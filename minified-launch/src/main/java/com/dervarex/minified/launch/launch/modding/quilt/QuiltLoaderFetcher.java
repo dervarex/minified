@@ -21,20 +21,52 @@ import java.util.List;
 @API(status = API.Status.STABLE)
 public class QuiltLoaderFetcher {
 
+    /**
+     * How many of the newest loader versions are tried before giving up on that
+     */
+    private static final int MAX_PROFILE_ATTEMPTS = 5;
+
     private QuiltLoaderFetcher() {}
 
     /**
-     * {@return the latest Quilt loader version for the Minecraft version}
+     * {@return the latest Quilt loader version for the Minecraft version that has a profile JSON}
+     *
+     * <p>The Quilt meta API sometimes lists loader versions for a Minecraft version without having
+     * a profile JSON for them (don't ask me why), so if the latest one has no profile, the next one is used.
      *
      * @param minecraftVersion minecraft version
-     * @throws NoLoadersFoundException if Quilt lists no loaders for it
-     * @throws Exception if the request fails
+     * @throws NoLoadersFoundException if Quilt lists no loaders for it, or none of the newest have a profile
+     * @throws Exception if a request fails
      */
     @API(status = API.Status.STABLE)
     public static String getLatestLoaderVersion(
             String minecraftVersion
     ) throws Exception {
+        return findLatestLoader(minecraftVersion).version();
+    }
 
+    private record LoaderProfile(String version, JsonObject profile) {}
+
+    private static LoaderProfile findLatestLoader(String minecraftVersion) throws Exception {
+        List<String> candidates = sortLoaderVersions(fetchLoaderVersions(minecraftVersion));
+
+        NoLoadersFoundException lastMissing = null;
+        for (String version : candidates.subList(0, Math.min(MAX_PROFILE_ATTEMPTS, candidates.size()))) {
+            try {
+                return new LoaderProfile(version, getProfileJson(minecraftVersion, version));
+            } catch (NoLoadersFoundException e) {
+                lastMissing = e;
+            }
+        }
+
+        throw new NoLoadersFoundException(
+                "None of the newest Quilt loaders for Minecraft " + minecraftVersion + " have a profile JSON",
+                "QUILT",
+                lastMissing
+        );
+    }
+
+    private static List<String> fetchLoaderVersions(String minecraftVersion) throws Exception {
         JsonArray loaders;
         try {
             loaders = JsonParser
@@ -75,7 +107,7 @@ public class QuiltLoaderFetcher {
                     .asString());
         }
 
-        return selectLatestLoaderVersion(versions);
+        return versions;
     }
 
     /**
@@ -86,13 +118,27 @@ public class QuiltLoaderFetcher {
      */
     @API(status = API.Status.INTERNAL, consumers = {"com.dervarex.minified.launch.*"})
     public static String selectLatestLoaderVersion(List<String> versions) {
-        Comparator<String> byVersion = QuiltLoaderFetcher::compareLoaderVersions;
+        List<String> sorted = sortLoaderVersions(versions);
+        if (sorted.isEmpty()) {
+            throw new IllegalArgumentException("No loader versions given");
+        }
+        return sorted.get(0);
+    }
+
+    /**
+     * Sorts loader versions in the order they should be tried in
+     *
+     * @param versions loader versions, for example {@code 0.30.1} or {@code 0.31.0-beta.4}
+     * @return stable versions from newest to oldest, followed by pre-releases from newest to oldest
+     */
+    @API(status = API.Status.INTERNAL, consumers = {"com.dervarex.minified.launch.*"})
+    public static List<String> sortLoaderVersions(List<String> versions) {
+        Comparator<String> newestFirst = ((Comparator<String>) QuiltLoaderFetcher::compareLoaderVersions).reversed();
 
         return versions.stream()
-                .filter(version -> !version.contains("-"))
-                .max(byVersion)
-                .or(() -> versions.stream().max(byVersion))
-                .orElseThrow(() -> new IllegalArgumentException("No loader versions given"));
+                .distinct()
+                .sorted(Comparator.comparing((String version) -> version.contains("-")).thenComparing(newestFirst))
+                .toList();
     }
 
     private static int compareLoaderVersions(String a, String b) {
@@ -167,23 +213,16 @@ public class QuiltLoaderFetcher {
     }
 
     /**
-     * {@return the profile JSON of the latest Quilt loader for the Minecraft version}
+     * {@return the profile JSON of the latest Quilt loader for the Minecraft version that has one}
      *
      * @param minecraftVersion minecraft version
-     * @throws NoLoadersFoundException if Quilt lists no loaders for it
+     * @throws NoLoadersFoundException if Quilt lists no loaders for it, or none of the newest have a profile
      * @throws Exception if a request fails
      */
     @API(status = API.Status.STABLE)
     public static JsonObject getLatestProfile(
             String minecraftVersion
     ) throws Exception {
-
-        String loaderVersion =
-                getLatestLoaderVersion(minecraftVersion);
-
-        return getProfileJson(
-                minecraftVersion,
-                loaderVersion
-        );
+        return findLatestLoader(minecraftVersion).profile();
     }
 }

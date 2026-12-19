@@ -36,6 +36,23 @@ class QuiltLoaderFetcherTest {
     }
 
     @Test
+    void sortsStableVersionsFirstThenPreReleasesNewestFirst() {
+        List<String> versions = List.of(
+                "0.29.2",
+                "0.31.0-beta.9",
+                "0.30.2",
+                "0.30.1-beta.4",
+                "0.30.1",
+                "0.30.2"
+        );
+
+        assertEquals(
+                List.of("0.30.2", "0.30.1", "0.29.2", "0.31.0-beta.9", "0.30.1-beta.4"),
+                QuiltLoaderFetcher.sortLoaderVersions(versions)
+        );
+    }
+
+    @Test
     void throwsWithoutVersions() {
         assertThrows(IllegalArgumentException.class, () -> QuiltLoaderFetcher.selectLatestLoaderVersion(List.of()));
     }
