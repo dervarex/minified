@@ -29,8 +29,7 @@ versions = ["1.14.4..26.4.1"]
 
 [loader.quilt]
 label = "Quilt"
-versions = ["1.14.4..26.3"]
-pending = ["26.4", "26.4.1"]
+versions = ["1.14.4..26.4.1"]
 
 [loader.forge]
 label = "Forge"
