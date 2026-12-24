@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * <p>
  * Files are checked before anything is downloaded, every file with download URLs
  * needs a {@code sha1}, {@code sha256} or {@code sha512} hash, and the URLs have to use https
- * ({@code http} only works for {@code localhost}). See {@link MRPACK_HOSTS} for the list of allowwed urls.
+ * ({@code http} only works for {@code localhost}). See {@link MRPACK_HOSTS} for the list of allowed urls.
  * The hosts can be limited with {@link #install(Profile, Set)}
  */
 @API(status = API.Status.STABLE)
