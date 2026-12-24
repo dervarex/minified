@@ -104,6 +104,63 @@ class ProfileInstallerTest {
     }
 
     @Test
+    void rejectsDownloadsWithoutAKnownHash() throws IOException {
+        Files.createDirectories(gameDir.resolve("mods"));
+        Files.writeString(gameDir.resolve("mods/mod.jar"), "anything");
+        ProfileFile noHash = ProfileFile.builder("mods/mod.jar").download(baseUrl + "/mod.jar").build();
+        ProfileFile md5Only = ProfileFile.builder("mods/other.jar").hash("md5", "abc").download(baseUrl + "/mod.jar").build();
+
+        for (ProfileFile file : List.of(noHash, md5Only)) {
+            FailedToInstallProfileFileException e = assertThrows(FailedToInstallProfileFileException.class,
+                    () -> ProfileInstaller.install(List.of(file), gameDir));
+            assertEquals(file, e.getFile());
+        }
+        assertEquals(0, requests.get());
+    }
+
+    @Test
+    void ignoresUnknownHashesNextToKnownOnes() throws IOException {
+        ProfileFile mod = mod("mods/mod.jar", "/mod.jar").hash("md5", "whatever").build();
+
+        ProfileInstaller.install(List.of(mod), gameDir);
+
+        assertEquals(CONTENT, Files.readString(gameDir.resolve("mods/mod.jar")));
+    }
+
+    @Test
+    void rejectsHttpUrls() {
+        ProfileFile mod = ProfileFile.builder("mods/mod.jar")
+                .hash("sha512", SHA512)
+                .download("http://cdn.modrinth.com/mod.jar")
+                .build();
+
+        assertThrows(FailedToInstallProfileFileException.class, () -> ProfileInstaller.install(List.of(mod), gameDir));
+    }
+
+    @Test
+    void checksEveryFileBeforeInstallingAny() {
+        ProfileFile good = mod("mods/mod.jar", "/mod.jar").build();
+        ProfileFile bad = ProfileFile.builder("mods/bad.jar").download(baseUrl + "/mod.jar").build();
+
+        assertThrows(FailedToInstallProfileFileException.class, () -> ProfileInstaller.install(List.of(good, bad), gameDir));
+
+        assertFalse(Files.exists(gameDir.resolve("mods/mod.jar")));
+        assertEquals(0, requests.get());
+    }
+
+    @Test
+    void onlyDownloadsFromAllowedHosts() throws IOException {
+        ProfileFile mod = mod("mods/mod.jar", "/mod.jar").build();
+
+        assertThrows(FailedToInstallProfileFileException.class,
+                () -> ProfileInstaller.install(List.of(mod), gameDir, ProfileInstaller.MRPACK_HOSTS));
+        assertEquals(0, requests.get());
+
+        ProfileInstaller.install(List.of(mod), gameDir, java.util.Set.of("LOCALHOST"));
+        assertEquals(CONTENT, Files.readString(gameDir.resolve("mods/mod.jar")));
+    }
+
+    @Test
     void reportsFilesWithoutUrls() {
         ProfileFile handmade = ProfileFile.builder("resourcepacks/our-pack.zip").hash("sha1", SHA1).build();
 

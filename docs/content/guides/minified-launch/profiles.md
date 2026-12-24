@@ -176,6 +176,14 @@ val shared = ProfileFactory.loadProfile(Path.of("survival.json")) { preview ->
 Paths have to be relative with forward slashes and must not contain `..`, profiles that break this will fail to load
 :::
 
+:::caution[Downloads are checked too]
+Profiles get passed around, so before anything is downloaded every file with download URLs needs a `sha1`, `sha256` or `sha512` hash (others like `md5` don't count), and its URLs have to use `https`. Otherwise `install` throws `FailedToInstallProfileFileException` and installs nothing (safety is important!!). To only allow certain hosts, pass them as well, `ProfileInstaller.MRPACK_HOSTS` are the ones Modrinth allows in `.mrpack` files
+:::
+
+```java
+ProfileInstaller.install(shared, ProfileInstaller.MRPACK_HOSTS);
+```
+
 ## 3. The Format
 
 Profiles have a `formatVersion`, this version of minified writes `2` and still reads version 1 files (the ones without `formatVersion`). Newer versions throw `UnsupportedProfileFormatException`.
