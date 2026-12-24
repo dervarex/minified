@@ -20,10 +20,18 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Puts the {@link ProfileFile}s of a profile into its game directory
+ * <p>
+ * Files are checked before anything is downloaded, every file with download URLs
+ * needs a {@code sha1}, {@code sha256} or {@code sha512} hash, and the URLs have to use https
+ * ({@code http} only works for {@code localhost}). See {@link MRPACK_HOSTS} for the list of allowwed urls.
+ * The hosts can be limited with {@link #install(Profile, Set)}
  */
 @API(status = API.Status.STABLE)
 public class ProfileInstaller {
@@ -38,15 +46,39 @@ public class ProfileInstaller {
     private static final String USER_AGENT = "dervarex/minified (https://github.com/dervarex/minified)";
 
     /**
+     * The hosts Modrinth allows in {@code .mrpack} files, for {@link #install(Profile, Set)}
+     */
+    public static final Set<String> MRPACK_HOSTS = Set.of(
+            "cdn.modrinth.com",
+            "github.com",
+            "raw.githubusercontent.com",
+            "gitlab.com"
+    );
+
+    /**
      * Downloads the files of a profile into {@link Profile#gameDirectory()}
      *
      * @param profile the profile
      * @return the files that are missing and have no download URL, they have to be copied over manually
-     * @throws FailedToInstallProfileFileException if a file could not be downloaded or its hash doesn't match
+     * @throws FailedToInstallProfileFileException if a file could not be downloaded, its hash doesn't match,
+     *                                             or it has a download URL but no known hash or an http URL
      */
     public static List<ProfileFile> install(Profile profile) {
-        // todo: maybe include the missing files? but then we'd need a zip instead of a json...
-        return install(profile.files(), profile.gameDirectory());
+        return install(profile, null);
+    }
+
+    /**
+     * Downloads the files of a profile into {@link Profile#gameDirectory()}, but only from the given hosts
+     *
+     * @param profile the profile
+     * @param allowedHosts the hosts the download URLs may point to, like {@link #MRPACK_HOSTS}, null allows every host.
+     *                     redirects are still followed
+     * @return the files that are missing and have no download URL, they have to be copied over manually
+     * @throws FailedToInstallProfileFileException if a file could not be downloaded, its hash doesn't match,
+     *                                             it has a download URL but no known hash, an http URL or a host that isn't allowed
+     */
+    public static List<ProfileFile> install(Profile profile, Set<String> allowedHosts) {
+        return install(profile.files(), profile.gameDirectory(), allowedHosts);
     }
 
     /**
@@ -55,9 +87,35 @@ public class ProfileInstaller {
      * @param files the files to install, the ones the client doesn't support are skipped
      * @param gameDirectory the directory the paths of the files are relative to
      * @return the files that are missing and have no download URL, they have to be copied over manually
-     * @throws FailedToInstallProfileFileException if a file could not be downloaded or its hash doesn't match
+     * @throws FailedToInstallProfileFileException if a file could not be downloaded, its hash doesn't match,
+     *                                             or it has a download URL but no known hash or an http URL
      */
     public static List<ProfileFile> install(List<ProfileFile> files, Path gameDirectory) {
+        return install(files, gameDirectory, null);
+    }
+
+    /**
+     * Downloads files into a game directory, but only from the given hosts
+     *
+     * @param files the files to install (not supported by client is skipped)
+     * @param gameDirectory the directory the paths of the files are relative to
+     * @param allowedHosts the hosts the download URLs may point to, like {@link #MRPACK_HOSTS}, null allows every host.
+     *                     redirects are still followed
+     * @return the files that are missing and have no download URL, they have to be copied over manually
+     * @throws FailedToInstallProfileFileException if a file could not be downloaded, its hash doesn't match,
+     *                                             it has a download URL but no known hash, an http URL or a host that isn't allowed
+     */
+    public static List<ProfileFile> install(List<ProfileFile> files, Path gameDirectory, Set<String> allowedHosts) {
+        Set<String> hosts = allowedHosts == null ? null : allowedHosts.stream()
+                .map(host -> host.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toUnmodifiableSet());
+        // checking the stuff
+        for (ProfileFile file : files) {
+            if (file.client() != SideRequirement.UNSUPPORTED) {
+                verify(file, hosts);
+            }
+        }
+
         Path root = gameDirectory.toAbsolutePath().normalize();
         HttpClient client = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -132,6 +190,41 @@ public class ProfileInstaller {
         throw new FailedToInstallProfileFileException("Failed to download " + file.path(), file, lastFailure);
     }
 
+    private static void verify(ProfileFile file, Set<String> allowedHosts) {
+        if (file.downloads().isEmpty()) {
+            return;
+        }
+        if (file.hashes().keySet().stream().noneMatch(ALGORITHMS::containsKey)) {
+            throw new FailedToInstallProfileFileException(file.path() + " has download URLs but no "
+                    + String.join(", ", ALGORITHMS.keySet().stream().sorted().toList()) + " hash", file);
+        }
+
+        for (String url : file.downloads()) {
+            URI uri;
+            try {
+                uri = URI.create(url);
+            } catch (IllegalArgumentException e) {
+                throw new FailedToInstallProfileFileException("Invalid download URL for " + file.path() + ": " + url, file, e);
+            }
+
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+            if (host.isEmpty()) {
+                throw new FailedToInstallProfileFileException("Download URL for " + file.path() + " has no host: " + url, file);
+            }
+            if (!scheme.equals("https") && !(scheme.equals("http") && isLoopback(host))) {
+                throw new FailedToInstallProfileFileException("Download URL for " + file.path() + " has to use https: " + url, file);
+            }
+            if (allowedHosts != null && !allowedHosts.contains(host)) {
+                throw new FailedToInstallProfileFileException("Download host of " + file.path() + " is not allowed: " + url, file);
+            }
+        }
+    }
+
+    private static boolean isLoopback(String host) {
+        return host.equals("localhost") || host.startsWith("127.") || host.equals("[::1]");
+    }
+
     private static void download(String url, ProfileFile file, Path target, HttpClient client)
             throws IOException, InterruptedException {
         Files.createDirectories(target.getParent());
@@ -165,7 +258,8 @@ public class ProfileInstaller {
     }
 
     /**
-     * Checks every hash we know the algorithm of and the size. A file without either is taken as it is
+     * Checks every hash we know the algorithm of and the size. A file without either is taken as it is,
+     * {@link #verify} makes sure that only happens for files without download URLs
      */
     private static boolean matches(ProfileFile file, Path path) throws IOException {
         if (file.size() >= 0 && Files.size(path) != file.size()) {
