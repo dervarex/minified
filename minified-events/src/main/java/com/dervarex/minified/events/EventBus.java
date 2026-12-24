@@ -56,7 +56,11 @@ public final class EventBus {
      */
     @API(status = API.Status.STABLE)
     public <T extends Event> void subscribe(Class<T> type, EventListener<T> listener) {
-        listeners.computeIfAbsent(type, k -> new CopyOnWriteArrayList<>()).add(listener);
+        listeners.compute(type, (k, list) -> {
+            List<EventListener<?>> result = list == null ? new CopyOnWriteArrayList<>() : list;
+            result.add(listener);
+            return result;
+        });
     }
 
     /**
@@ -73,13 +77,11 @@ public final class EventBus {
             Class<T> type,
             EventListener<T> listener
     ) {
-        List<EventListener<?>> eventListeners = listeners.get(type);
-        if (eventListeners != null) {
-            eventListeners.remove(listener);
-        }
-        if (eventListeners != null && eventListeners.isEmpty()) {
-            listeners.remove(type);
-        }
+        // removing the empty list has to be atomic with subscribe, or a listener added in between gets lost
+        listeners.computeIfPresent(type, (k, list) -> {
+            list.remove(listener);
+            return list.isEmpty() ? null : list;
+        });
     }
 
     /**
