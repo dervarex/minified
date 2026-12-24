@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -94,5 +97,39 @@ class EventBusTest {
 
         assertDoesNotThrow(() -> eventBus.post(new OfflineEvent()));
         assertEquals(List.of("still here"), heard);
+    }
+
+    @Test
+    void unsubscribingTheLastListenerDoesNotLoseOneSubscribingAtTheSameTime() throws InterruptedException {
+        EventListener<CheckConnectionEvent> churn = event -> {};
+        AtomicBoolean done = new AtomicBoolean();
+        CountDownLatch started = new CountDownLatch(1);
+        Thread other = new Thread(() -> {
+            started.countDown();
+            while (!done.get()) {
+                eventBus.subscribe(CheckConnectionEvent.class, churn);
+                eventBus.unsubscribe(CheckConnectionEvent.class, churn);
+            }
+        });
+        other.start();
+        started.await();
+
+        int lost = 0;
+        try {
+            for (int i = 0; i < 20_000; i++) {
+                AtomicInteger calls = new AtomicInteger();
+                EventListener<CheckConnectionEvent> listener = event -> calls.incrementAndGet();
+                eventBus.subscribe(CheckConnectionEvent.class, listener);
+                eventBus.post(new CheckConnectionEvent());
+                eventBus.unsubscribe(CheckConnectionEvent.class, listener);
+                if (calls.get() != 1) {
+                    lost++;
+                }
+            }
+        } finally {
+            done.set(true);
+            other.join();
+        }
+        assertEquals(0, lost, "listeners that never got their event");
     }
 }
