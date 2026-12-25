@@ -36,9 +36,14 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -354,7 +359,12 @@ public final class JavaManager {
 
                 try {
                     downloadArchive(asset.downloadUrl(), asset.checksum(), archive, eventBus);
-                    extractArchive(archive, installRoot, asset.packageName(), eventBus);
+                    try {
+                        extractArchive(archive, installRoot, asset.packageName(), eventBus);
+                    } catch (IOException | RuntimeException e) {
+                        deleteRecursively(installRoot);
+                        throw e;
+                    }
 
                     Path installedExecutable = locateExecutable(installRoot);
                     if (!Files.exists(installedExecutable)) {
@@ -381,6 +391,15 @@ public final class JavaManager {
             } finally {
                 installLocks.remove(lockKey, lock);
             }
+        }
+    }
+
+    private static void deleteRecursively(Path directory) {
+        try (var paths = Files.walk(directory)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException ignored) {
         }
     }
 
@@ -755,6 +774,9 @@ public final class JavaManager {
     private static void extractTarGz(Path archive, Path destination, EventBus eventBus) throws IOException {
         long totalCompressedBytes = Files.size(archive);
         long lastEventTime = System.currentTimeMillis();
+        Files.createDirectories(destination);
+        Path root = destination.toRealPath();
+        List<Path> symlinks = new ArrayList<>();
 
         try (CountingInputStream countingIn = new CountingInputStream(Files.newInputStream(archive));
              GZIPInputStream gzipInputStream = new GZIPInputStream(countingIn)) {
@@ -762,33 +784,103 @@ public final class JavaManager {
             eventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, 0));
 
             byte[] header = new byte[512];
+            String nextName = null;
+            String nextLinkName = null;
+            long nextSize = -1;
             while (true) {
                 int read = readFully(gzipInputStream, header);
                 if (read == -1 || isEmptyBlock(header)) {
                     break;
                 }
-                String name = readTarString(header, 0, 100);
-                String prefix = readTarString(header, 345, 155);
-                if (!prefix.isBlank()) {
-                    name = prefix + "/" + name;
+                if (read < header.length) {
+                    throw new EOFException("Unexpected end of tar archive");
                 }
-                long size = readTarSize(header, 124, 12);
-                int mode = readTarMode(header);
                 char typeFlag = (char) header[156];
-                Path target = resolveExtractionTarget(destination, name);
-                if (typeFlag == '5') {
-                    Files.createDirectories(target);
-                } else if (typeFlag == '0' || typeFlag == 0) {
-                    Files.createDirectories(target.getParent());
-                    try (OutputStream out = Files.newOutputStream(target)) {
-                        copyFixedSize(gzipInputStream, out, size);
+                long size = readTarSize(header, 124, 12);
+
+                if (typeFlag == 'L' || typeFlag == 'K' || typeFlag == 'x') {
+                    byte[] data = readEntryData(gzipInputStream, size);
+                    if (typeFlag == 'L') {
+                        nextName = readTarString(data, 0, data.length);
+                    } else if (typeFlag == 'K') {
+                        nextLinkName = readTarString(data, 0, data.length);
+                    } else {
+                        Map<String, String> pax = parsePaxHeaders(data);
+                        nextName = pax.getOrDefault("path", nextName);
+                        nextLinkName = pax.getOrDefault("linkpath", nextLinkName);
+                        if (pax.containsKey("size")) {
+                            nextSize = parsePaxSize(pax.get("size"));
+                        }
                     }
-                    // without this only bin/java would be executable and java 9+ can't start processes (lib/jspawnhelper)
-                    applyMode(target, mode);
-                } else {
-                    skipFully(gzipInputStream, size);
+                    continue;
                 }
-                skipFully(gzipInputStream, padding(size));
+
+                String name = nextName;
+                if (name == null) {
+                    name = readTarString(header, 0, 100);
+                    String prefix = readTarString(header, 345, 155);
+                    if (!prefix.isBlank()) {
+                        name = prefix + "/" + name;
+                    }
+                }
+                String linkName = nextLinkName != null ? nextLinkName : readTarString(header, 157, 100);
+                if (nextSize >= 0) {
+                    size = nextSize;
+                }
+                nextName = null;
+                nextLinkName = null;
+                nextSize = -1;
+
+                if (typeFlag == 'g') {
+                    // global pax header, nothing in there we need
+                    skipFully(gzipInputStream, size + padding(size));
+                    continue;
+                }
+
+                int mode = readTarMode(header);
+                Path target = resolveExtractionTarget(root, name);
+                switch (typeFlag) {
+                    case '5' -> {
+                        Files.createDirectories(target.getParent());
+                        checkInside(root, target.getParent().toRealPath(), name);
+                        if (!Files.isDirectory(target)) {
+                            prepareTarget(root, target, name, symlinks);
+                            Files.createDirectory(target);
+                        }
+                    }
+                    case '0', '7', 0 -> {
+                        prepareTarget(root, target, name, symlinks);
+                        try (OutputStream out = Files.newOutputStream(target)) {
+                            copyFixedSize(gzipInputStream, out, size);
+                        }
+                        skipFully(gzipInputStream, padding(size));
+                        // without this only bin/java would be executable and java 9+ can't start processes (lib/jspawnhelper)
+                        applyMode(target, mode);
+                    }
+                    case '1' -> {
+                        Path source = resolveExtractionTarget(root, linkName);
+                        if (!Files.isRegularFile(source)) {
+                            throw new UnsafeArchiveEntryException(name + " -> " + linkName);
+                        }
+                        checkInside(root, source.toRealPath(), name + " -> " + linkName);
+                        prepareTarget(root, target, name, symlinks);
+                        Files.copy(source, target);
+                        applyMode(target, mode);
+                    }
+                    case '2' -> {
+                        prepareTarget(root, target, name, symlinks);
+                        resolveLink(root, target.getParent().toRealPath(), linkName, name, 0);
+                        Files.createSymbolicLink(target, Path.of(linkName));
+                        symlinks.add(target);
+                        checkSymlinks(root, symlinks);
+                    }
+                    default -> {
+                        // devices, fifos and whatever, java runtime doesn't really need those
+                    }
+                }
+                if (typeFlag != '0' && typeFlag != '7' && typeFlag != 0) {
+                    skipFully(gzipInputStream, size + padding(size));
+                }
 
                 long now = System.currentTimeMillis();
                 if (now - lastEventTime >= 100) {
@@ -801,6 +893,110 @@ public final class JavaManager {
             }
 
             eventBus.post(new ExtractArchiveEvent(ArchiveType.tarGz, 100));
+        }
+    }
+
+    /**
+     * Creates the parent folders, makes sure they are really inside the root (not behind some weird symlink pointing out)
+     * and removes whatever was at the target
+     */
+    private static void prepareTarget(Path root, Path target, String entryName, List<Path> symlinks) throws IOException {
+        Files.createDirectories(target.getParent());
+        checkInside(root, target.getParent().toRealPath(), entryName);
+        boolean wasSymlink = Files.isSymbolicLink(target);
+        Files.deleteIfExists(target);
+        if (wasSymlink) {
+            symlinks.remove(target);
+            checkSymlinks(root, symlinks);
+        }
+    }
+
+    private static void checkSymlinks(Path root, List<Path> symlinks) throws IOException {
+        for (Path symlink : symlinks) {
+            resolveLink(root, symlink.getParent().toRealPath(), Files.readSymbolicLink(symlink).toString(),
+                    root.relativize(symlink).toString(), 0);
+        }
+    }
+
+    private static Path resolveLink(Path root, Path from, String linkTarget, String entryName, int depth) throws IOException {
+        if (depth > 40 || linkTarget.isEmpty() || linkTarget.startsWith("/") || linkTarget.startsWith("\\")
+                || linkTarget.contains(":")) {
+            throw new UnsafeArchiveEntryException(entryName + " -> " + linkTarget);
+        }
+        Path current = from;
+        for (String part : linkTarget.split("[/\\\\]")) {
+            if (part.isEmpty() || part.equals(".")) {
+                continue;
+            }
+            current = part.equals("..") ? current.getParent() : current.resolve(part);
+            if (current == null || !current.startsWith(root)) {
+                throw new UnsafeArchiveEntryException(entryName + " -> " + linkTarget);
+            }
+            if (Files.isSymbolicLink(current)) {
+                current = resolveLink(root, current.getParent(), Files.readSymbolicLink(current).toString(), entryName, depth + 1);
+            }
+        }
+        return current;
+    }
+
+    private static void checkInside(Path root, Path path, String entryName) throws IOException {
+        if (!path.startsWith(root)) {
+            throw new UnsafeArchiveEntryException(entryName);
+        }
+    }
+
+    private static byte[] readEntryData(InputStream inputStream, long size) throws IOException {
+        if (size > 1024 * 1024) {
+            throw new JavaRuntimeInstallException("Tar header entry is too big: " + size + " bytes");
+        }
+        byte[] data = new byte[(int) size];
+        if (size > 0 && readFully(inputStream, data) != data.length) {
+            throw new EOFException("Unexpected end of tar archive");
+        }
+        skipFully(inputStream, padding(size));
+        return data;
+    }
+
+    private static Map<String, String> parsePaxHeaders(byte[] data) throws IOException {
+        Map<String, String> headers = new HashMap<>();
+        int position = 0;
+        while (position < data.length) {
+            int space = position;
+            while (space < data.length && data[space] != ' ') {
+                space++;
+            }
+            int length;
+            try {
+                length = Integer.parseInt(new String(data, position, space - position, StandardCharsets.US_ASCII));
+            } catch (NumberFormatException e) {
+                throw new JavaRuntimeInstallException("Invalid pax header in tar archive");
+            }
+            int end = position + length;
+            if (length <= 0 || end > data.length || space >= end) {
+                throw new JavaRuntimeInstallException("Invalid pax header in tar archive");
+            }
+            String record = new String(data, space + 1, end - space - 1, StandardCharsets.UTF_8);
+            if (record.endsWith("\n")) {
+                record = record.substring(0, record.length() - 1);
+            }
+            int equals = record.indexOf('=');
+            if (equals > 0) {
+                headers.put(record.substring(0, equals), record.substring(equals + 1));
+            }
+            position = end;
+        }
+        return headers;
+    }
+
+    private static long parsePaxSize(String value) throws IOException {
+        try {
+            long size = Long.parseLong(value.trim());
+            if (size < 0) {
+                throw new NumberFormatException();
+            }
+            return size;
+        } catch (NumberFormatException e) {
+            throw new JavaRuntimeInstallException("Invalid size in pax header: " + value);
         }
     }
 
@@ -1017,7 +1213,7 @@ public final class JavaManager {
         while (end < limit && header[end] != 0) {
             end++;
         }
-        return new String(header, offset, end - offset).trim();
+        return new String(header, offset, end - offset, StandardCharsets.UTF_8).trim();
     }
 
     private static int readTarMode(byte[] header) {

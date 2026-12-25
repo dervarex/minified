@@ -2,6 +2,7 @@ package com.dervarex.minified.java;
 
 import com.dervarex.minified.java.events.download.JavaArchiveDownloadEvent;
 import com.dervarex.minified.java.events.extract.ExtractArchiveEvent;
+import com.dervarex.minified.utils.exceptions.UnsafeArchiveEntryException;
 import com.dervarex.minified.utils.json.JsonFile;
 import com.dervarex.minified.utils.json.JsonValue;
 import com.sun.net.httpserver.HttpServer;
@@ -293,6 +294,86 @@ class JavaManagerTest {
     }
 
     @Test
+    @DisplayName("symlinks in tar archives are kept")
+    void managedRuntime_keepsSymlinks() throws Exception {
+        assumeTrue(!platformOs().equals("windows"), "symlinks need extra rights on windows");
+        byte[] archive = new Tar()
+                .file("jdk-94+1-jre/Contents/Home/bin/java", "#!/bin/sh")
+                .file("jdk-94+1-jre/Contents/Home/lib/libjli.dylib", "jli")
+                .symlink("jdk-94+1-jre/Contents/MacOS/libjli.dylib", "../Home/lib/libjli.dylib")
+                .symlink("jdk-94+1-jre/bin", "Contents/Home/bin")
+                .toTarGz();
+        offerRuntime(94, "jre.tar.gz", archive, sha256(archive));
+
+        JavaInstallation installed = JavaManager.ensureExactJavaVersion(94);
+
+        Path link = installed.home().resolveSibling("MacOS/libjli.dylib");
+        assertTrue(Files.isSymbolicLink(link));
+        assertEquals("jli", Files.readString(link));
+    }
+
+    @Test
+    @DisplayName("hard links in tar archives become copies")
+    void managedRuntime_copiesHardLinks() throws Exception {
+        byte[] archive = new Tar()
+                .file("jdk-93+1-jre/bin/" + javaName(), "#!/bin/sh")
+                .file("jdk-93+1-jre/lib/a", "same")
+                .hardLink("jdk-93+1-jre/lib/b", "jdk-93+1-jre/lib/a")
+                .toTarGz();
+        offerRuntime(93, "jre.tar.gz", archive, sha256(archive));
+
+        JavaInstallation installed = JavaManager.ensureExactJavaVersion(93);
+
+        assertEquals("same", Files.readString(installed.home().resolve("lib/b")));
+    }
+
+    @Test
+    @DisplayName("names longer than 100 characters are read from GNU and pax headers")
+    void managedRuntime_readsLongNames() throws Exception {
+        String longFolder = "jdk-92+1-jre/legal/" + "a".repeat(120);
+        byte[] archive = new Tar()
+                .file("jdk-92+1-jre/bin/" + javaName(), "#!/bin/sh")
+                .gnuLongName(longFolder + "/gnu.txt", "gnu")
+                .paxName(longFolder + "/pax.txt", "pax")
+                .toTarGz();
+        offerRuntime(92, "jre.tar.gz", archive, sha256(archive));
+
+        JavaInstallation installed = JavaManager.ensureExactJavaVersion(92);
+
+        Path folder = installed.home().resolve("legal/" + "a".repeat(120));
+        assertEquals("gnu", Files.readString(folder.resolve("gnu.txt")));
+        assertEquals("pax", Files.readString(folder.resolve("pax.txt")));
+    }
+
+    @Test
+    @DisplayName("symlinks can't point outside of the runtime folder")
+    void managedRuntime_blocksEscapingSymlinks() throws Exception {
+        assumeTrue(!platformOs().equals("windows"), "symlinks need extra rights on windows");
+        List<Tar> archives = List.of(
+                new Tar().symlink("jdk-91+1-jre/escape", "../../../.."),
+                new Tar().symlink("jdk-91+1-jre/escape", "/etc"),
+                new Tar().symlink("jdk-91+1-jre/escape", "b/../..").symlink("jdk-91+1-jre/b", ".")
+        );
+
+        Path installRoot = tempDir.resolve("runtimes").resolve(platformOs() + "-" + platformArchitecture()).resolve("91/jdk-91_1");
+        for (Tar tar : archives) {
+            byte[] archive = tar.file("jdk-91+1-jre/escape/written", "gotcha")
+                    .file("jdk-91+1-jre/bin/" + javaName(), "#!/bin/sh")
+                    .toTarGz();
+            if (server != null) {
+                server.stop(0);
+            }
+            offerRuntime(91, "jre.tar.gz", archive, sha256(archive));
+
+            assertThrows(UnsafeArchiveEntryException.class, () -> JavaManager.ensureExactJavaVersion(91));
+            assertFalse(Files.exists(installRoot), "half extracted runtimes are removed");
+            try (var files = Files.walk(tempDir)) {
+                assertTrue(files.noneMatch(path -> path.getFileName().toString().equals("written")));
+            }
+        }
+    }
+
+    @Test
     @DisplayName("Java 8 can be installed for old Minecraft versions")
     void ensureExactJavaVersion_installsARealJava8() throws Exception {
         assumeTrue(JavaPlatform.majorVersion() != 8, "this JVM already is Java 8");
@@ -381,5 +462,62 @@ class JavaManagerTest {
 
     private static String sha256(byte[] content) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+    }
+
+    private static final class Tar {
+        private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+
+        Tar file(String name, String content) {
+            return entry(name, '0', "", content.getBytes(StandardCharsets.UTF_8));
+        }
+
+        Tar symlink(String name, String target) {
+            return entry(name, '2', target, new byte[0]);
+        }
+
+        Tar hardLink(String name, String target) {
+            return entry(name, '1', target, new byte[0]);
+        }
+
+        Tar gnuLongName(String name, String content) {
+            entry("././@LongLink", 'L', "", (name + "\0").getBytes(StandardCharsets.UTF_8));
+            return entry(name.substring(name.length() - 90), '0', "", content.getBytes(StandardCharsets.UTF_8));
+        }
+
+        Tar paxName(String name, String content) {
+            String record = " path=" + name + "\n";
+            int length = record.length() + 1;
+            while (String.valueOf(length).length() + record.length() != length) {
+                length = String.valueOf(length).length() + record.length();
+            }
+            entry("PaxHeaders/x", 'x', "", (length + record).getBytes(StandardCharsets.UTF_8));
+            return entry("cut-off-name", '0', "", content.getBytes(StandardCharsets.UTF_8));
+        }
+
+        private Tar entry(String name, char type, String linkName, byte[] content) {
+            byte[] header = new byte[512];
+            put(header, 0, name.getBytes(StandardCharsets.UTF_8));
+            put(header, 100, "0000755".getBytes(StandardCharsets.US_ASCII));
+            put(header, 124, "%011o".formatted(content.length).getBytes(StandardCharsets.US_ASCII));
+            header[156] = (byte) type;
+            put(header, 157, linkName.getBytes(StandardCharsets.UTF_8));
+            bytes.writeBytes(header);
+            bytes.writeBytes(content);
+            bytes.writeBytes(new byte[(512 - content.length % 512) % 512]);
+            return this;
+        }
+
+        private static void put(byte[] header, int offset, byte[] value) {
+            System.arraycopy(value, 0, header, offset, value.length);
+        }
+
+        byte[] toTarGz() throws IOException {
+            ByteArrayOutputStream gz = new ByteArrayOutputStream();
+            try (OutputStream out = new GZIPOutputStream(gz)) {
+                out.write(bytes.toByteArray());
+                out.write(new byte[1024]);
+            }
+            return gz.toByteArray();
+        }
     }
 }
