@@ -1,15 +1,19 @@
 package com.dervarex.minified.launch.profile;
 
+import com.dervarex.minified.modrinth.Modrinth;
 import com.dervarex.minified.modrinth.projects.Environment;
 import com.dervarex.minified.modrinth.versions.Version;
 import com.dervarex.minified.modrinth.versions.VersionFile;
 import org.apiguardian.api.API;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * Turns Modrinth versions into {@link ProfileFile}s
+ * Turns Modrinth versions into {@link ProfileFile}s and finds the download URLs of files you already have
  * <pre>{@code
  * Version sodium = modrinth.versions().getLatest("AANobbMI", List.of("1.21.11"), List.of("fabric"));
  * ProfileFile file = ModrinthProfileFiles.fromVersion(sodium);
@@ -59,6 +63,74 @@ public final class ModrinthProfileFiles {
             builder.download(file.getUrl());
         }
         return builder.build();
+    }
+
+    /**
+     * Looks up the files without download URLs on Modrinth by their hashes and adds the URLs it finds, so a profile with
+     * files from {@link ProfileFile#fromFile} can be shared (if it's manually downloaded from modrinth)
+     * <pre>{@code
+     * Profile shareable = ModrinthProfileFiles.fillDownloads(profile, Modrinth.connect());
+     * ProfileFactory.export(shareable, Path.of("survival.json"));
+     * }</pre>
+     *
+     * @param profile  the profile
+     * @param modrinth the Modrinth to ask
+     * @return a copy of the profile with the URLs that were found
+     * @throws com.dervarex.minified.modrinth.exceptions.ModrinthException if a request to Modrinth fails
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public static Profile fillDownloads(Profile profile, Modrinth modrinth) {
+        Objects.requireNonNull(profile, "profile");
+        Objects.requireNonNull(modrinth, "modrinth");
+
+        // one request can only look up one kind of hash, but multiple of those then
+        Map<String, String> urls = new HashMap<>();
+        for (String algorithm : List.of("sha512", "sha1")) {
+            String[] hashes = profile.files().stream()
+                    .filter(file -> file.downloads().isEmpty() && algorithm.equals(lookupAlgorithm(file)))
+                    .map(file -> hash(file.hashes(), algorithm))
+                    .distinct()
+                    .toArray(String[]::new);
+            if (hashes.length > 0) {
+                addUrls(urls, modrinth.versions().fromHashes(hashes), algorithm);
+            }
+        }
+
+        return profile.withFiles(profile.files().stream().map(file -> withDownload(file, urls)).toList());
+    }
+
+    private static void addUrls(Map<String, String> urls, List<Version> versions, String algorithm) {
+        for (Version version : versions) {
+            for (VersionFile file : version.getFiles()) {
+                String hash = hash(file.getHashes(), algorithm);
+                if (hash != null && file.getUrl() != null && !file.getUrl().isBlank()) {
+                    urls.putIfAbsent(hash, file.getUrl());
+                }
+            }
+        }
+    }
+
+    private static ProfileFile withDownload(ProfileFile file, Map<String, String> urls) {
+        String algorithm = lookupAlgorithm(file);
+        if (!file.downloads().isEmpty() || algorithm == null) {
+            return file;
+        }
+        String url = urls.get(hash(file.hashes(), algorithm));
+        return url == null ? file : file.toBuilder().download(url).build();
+    }
+
+    private static String lookupAlgorithm(ProfileFile file) {
+        if (hash(file.hashes(), "sha512") != null) {
+            return "sha512";
+        }
+        return hash(file.hashes(), "sha1") != null ? "sha1" : null;
+    }
+
+    // null if the hash is missing or has the wrong length, Modrinth seems to use lowercase hashes
+    private static String hash(Map<String, String> hashes, String algorithm) {
+        String hash = hashes.get(algorithm);
+        int length = algorithm.equals("sha512") ? 128 : 40;
+        return hash == null || hash.length() != length ? null : hash.toLowerCase(Locale.ROOT);
     }
 
     private static String directoryFor(List<String> loaders) {
