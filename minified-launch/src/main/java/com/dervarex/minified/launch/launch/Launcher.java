@@ -365,7 +365,8 @@ public class Launcher {
         return assets != null && assets.isString() && assets.asString().equals("pre-1.6");
     }
 
-    private static void launchProcess(
+    // package-private so the tests can run something smaller than Minecraft
+    static void launchProcess(
             List<String> command,
             LaunchContext context,
             boolean logsNoMarkers
@@ -419,9 +420,11 @@ public class Launcher {
             reader.join();
         }
 
-        context.getEventBus().post(new GameStoppedEvent(exitCode, context.getLaunchConfiguration()));
+        // read once, so the event and the crash check below always agree
+        boolean stopRequested = context.isStopRequested();
+        context.getEventBus().post(new GameStoppedEvent(exitCode, context.getLaunchConfiguration(), stopRequested));
         // if the launcher asked us to stop the game, then a non-zero exit code isn't a crash
-        if (exitCode != 0 && !context.isStopRequested()) {
+        if (exitCode != 0 && !stopRequested) {
             context.getEventBus().post(new NonZeroExitCodeEvent(exitCode));
             throw new NonZeroExitCodeException(
                     "Minecraft exited with code " + exitCode,
