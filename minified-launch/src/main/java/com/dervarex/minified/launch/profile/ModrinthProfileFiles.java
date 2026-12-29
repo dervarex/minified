@@ -1,15 +1,17 @@
 package com.dervarex.minified.launch.profile;
 
+import com.dervarex.minified.modrinth.Modrinth;
 import com.dervarex.minified.modrinth.projects.Environment;
 import com.dervarex.minified.modrinth.versions.Version;
 import com.dervarex.minified.modrinth.versions.VersionFile;
 import org.apiguardian.api.API;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * Turns Modrinth versions into {@link ProfileFile}s
+ * Turns Modrinth versions into {@link ProfileFile}s and finds the download URLs of files you already have
  * <pre>{@code
  * Version sodium = modrinth.versions().getLatest("AANobbMI", List.of("1.21.11"), List.of("fabric"));
  * ProfileFile file = ModrinthProfileFiles.fromVersion(sodium);
@@ -59,6 +61,46 @@ public final class ModrinthProfileFiles {
             builder.download(file.getUrl());
         }
         return builder.build();
+    }
+
+    /**
+     * Looks up the files without download URLs on Modrinth by their hashes and adds the URLs it finds, so a profile with
+     * files from {@link ProfileFile#fromFile} can be shared (if it's manually downloaded from modrinth)
+     * <pre>{@code
+     * Profile shareable = ModrinthProfileFiles.fillDownloads(profile, Modrinth.connect());
+     * ProfileFactory.export(shareable, Path.of("survival.json"));
+     * }</pre>
+     *
+     * @param profile  the profile
+     * @param modrinth the Modrinth to ask
+     * @return a copy of the profile with the URLs that were found
+     * @throws com.dervarex.minified.modrinth.exceptions.ModrinthException if a request to Modrinth fails
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public static Profile fillDownloads(Profile profile, Modrinth modrinth) {
+        Objects.requireNonNull(profile, "profile");
+        Objects.requireNonNull(modrinth, "modrinth");
+
+        String[] hashes = profile.files().stream()
+                .filter(file -> file.downloads().isEmpty())
+                .map(ModrinthProfileFiles::lookupHash)
+                .filter(Objects::nonNull)
+                .toArray(String[]::new);
+        Map<String, VersionFile> found = modrinth.versions().filesFromHashes(hashes);
+        return profile.withFiles(profile.files().stream().map(file -> withDownload(file, found)).toList());
+    }
+
+    private static ProfileFile withDownload(ProfileFile file, Map<String, VersionFile> found) {
+        VersionFile match = file.downloads().isEmpty() ? found.get(lookupHash(file)) : null;
+        if (match == null || match.getUrl() == null || match.getUrl().isBlank()) {
+            return file;
+        }
+        return file.toBuilder().download(match.getUrl()).build();
+    }
+
+    private static String lookupHash(ProfileFile file) {
+        String sha512 = file.hashes().get("sha512");
+        return sha512 != null ? sha512 : file.hashes().get("sha1");
     }
 
     private static String directoryFor(List<String> loaders) {

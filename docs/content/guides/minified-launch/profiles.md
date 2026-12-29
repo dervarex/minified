@@ -78,7 +78,7 @@ val profile = Profile(
   </TabItem>
 </Tabs>
 
-`ProfileFile.fromFile` reads the hashes and size of a file that is already in the game directory. It has no download URL, so whoever gets the profile has to copy it over by hand
+`ProfileFile.fromFile` reads the hashes and size of a file that is already in the game directory. It has no download URL, so whoever gets the profile has to copy it over by hand, unless Modrinth knows the file (see [Finding Download URLs](#finding-download-urls))
 
 If you use `minified-modrinth`, `ModrinthProfileFiles.fromVersion(version)` fills in the hashes, size, download URL, client/server sides and source of a Modrinth `Version` for you. The directory is guessed from the loaders of the version (`shaderpacks`, `resourcepacks` or `mods`), pass it as a second argument to pick it yourself. `minified-modrinth` is an optional dependency of `minified-launch`, so add it to your build if you want this
 
@@ -89,6 +89,32 @@ The paths and the offline username only make sense on your machine. `ProfileFact
 ```java
 ProfileFactory.export(profile, Path.of("survival.json"));
 ```
+
+### Finding Download URLs
+
+Files from`ProfileFile.fromFile` have no download URL. If you have files that are not from modrinth, use that before exporting:
+
+<Tabs>
+  <TabItem label="Java">
+
+```java
+Profile shareable = ModrinthProfileFiles.fillDownloads(profile, Modrinth.connect());
+ProfileFactory.export(shareable, Path.of("survival.json"));
+```
+
+  </TabItem>
+
+  <TabItem label="Kotlin">
+
+```kotlin
+val shareable = ModrinthProfileFiles.fillDownloads(profile, Modrinth.connect())
+ProfileFactory.export(shareable, Path.of("survival.json"))
+```
+
+  </TabItem>
+</Tabs>
+
+### Installing a Shared Profile
 
 Whoever gets the file passes their own paths with a `ProfileEnvironment` and downloads the files with `ProfileInstaller`:
 
