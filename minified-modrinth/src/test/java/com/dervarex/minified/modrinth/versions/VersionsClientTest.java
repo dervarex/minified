@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,6 +62,17 @@ class VersionsClientTest {
     @Test
     void findsVersionsByFileHashes() {
         assertEquals(IRIS, versions.fromHashes(IRIS_SHA1).getFirst().getId());
+    }
+
+    @Test
+    void findsFilesByMixedHashes() {
+        VersionFile iris = versions.get(IRIS).getPrimaryFile();
+        String sha512 = iris.getHashes().get("sha512");
+
+        Map<String, VersionFile> files = versions.filesFromHashes(IRIS_SHA1, sha512, "c".repeat(128));
+
+        assertEquals(List.of(IRIS_SHA1, sha512), List.copyOf(files.keySet()));
+        assertTrue(files.values().stream().allMatch(file -> file.getUrl().equals(iris.getUrl())));
     }
 
     @Test

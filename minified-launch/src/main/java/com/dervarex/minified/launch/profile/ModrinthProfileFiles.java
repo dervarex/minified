@@ -6,9 +6,7 @@ import com.dervarex.minified.modrinth.versions.Version;
 import com.dervarex.minified.modrinth.versions.VersionFile;
 import org.apiguardian.api.API;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -83,54 +81,26 @@ public final class ModrinthProfileFiles {
         Objects.requireNonNull(profile, "profile");
         Objects.requireNonNull(modrinth, "modrinth");
 
-        // one request can only look up one kind of hash, but multiple of those then
-        Map<String, String> urls = new HashMap<>();
-        for (String algorithm : List.of("sha512", "sha1")) {
-            String[] hashes = profile.files().stream()
-                    .filter(file -> file.downloads().isEmpty() && algorithm.equals(lookupAlgorithm(file)))
-                    .map(file -> hash(file.hashes(), algorithm))
-                    .distinct()
-                    .toArray(String[]::new);
-            if (hashes.length > 0) {
-                addUrls(urls, modrinth.versions().fromHashes(hashes), algorithm);
-            }
-        }
-
-        return profile.withFiles(profile.files().stream().map(file -> withDownload(file, urls)).toList());
+        String[] hashes = profile.files().stream()
+                .filter(file -> file.downloads().isEmpty())
+                .map(ModrinthProfileFiles::lookupHash)
+                .filter(Objects::nonNull)
+                .toArray(String[]::new);
+        Map<String, VersionFile> found = modrinth.versions().filesFromHashes(hashes);
+        return profile.withFiles(profile.files().stream().map(file -> withDownload(file, found)).toList());
     }
 
-    private static void addUrls(Map<String, String> urls, List<Version> versions, String algorithm) {
-        for (Version version : versions) {
-            for (VersionFile file : version.getFiles()) {
-                String hash = hash(file.getHashes(), algorithm);
-                if (hash != null && file.getUrl() != null && !file.getUrl().isBlank()) {
-                    urls.putIfAbsent(hash, file.getUrl());
-                }
-            }
-        }
-    }
-
-    private static ProfileFile withDownload(ProfileFile file, Map<String, String> urls) {
-        String algorithm = lookupAlgorithm(file);
-        if (!file.downloads().isEmpty() || algorithm == null) {
+    private static ProfileFile withDownload(ProfileFile file, Map<String, VersionFile> found) {
+        VersionFile match = file.downloads().isEmpty() ? found.get(lookupHash(file)) : null;
+        if (match == null || match.getUrl() == null || match.getUrl().isBlank()) {
             return file;
         }
-        String url = urls.get(hash(file.hashes(), algorithm));
-        return url == null ? file : file.toBuilder().download(url).build();
+        return file.toBuilder().download(match.getUrl()).build();
     }
 
-    private static String lookupAlgorithm(ProfileFile file) {
-        if (hash(file.hashes(), "sha512") != null) {
-            return "sha512";
-        }
-        return hash(file.hashes(), "sha1") != null ? "sha1" : null;
-    }
-
-    // null if the hash is missing or has the wrong length, Modrinth seems to use lowercase hashes
-    private static String hash(Map<String, String> hashes, String algorithm) {
-        String hash = hashes.get(algorithm);
-        int length = algorithm.equals("sha512") ? 128 : 40;
-        return hash == null || hash.length() != length ? null : hash.toLowerCase(Locale.ROOT);
+    private static String lookupHash(ProfileFile file) {
+        String sha512 = file.hashes().get("sha512");
+        return sha512 != null ? sha512 : file.hashes().get("sha1");
     }
 
     private static String directoryFor(List<String> loaders) {

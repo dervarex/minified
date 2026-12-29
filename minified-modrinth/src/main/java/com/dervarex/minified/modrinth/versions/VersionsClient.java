@@ -9,8 +9,11 @@ import com.dervarex.minified.utils.json.JsonObject;
 import org.apiguardian.api.API;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -114,6 +117,45 @@ public final class VersionsClient extends AbstractModrinthClient {
      */
     public List<Version> fromHashes(String... hashes) {
         return inHashOrder(postObject("/version_files", hashBody(hashes, null)), hashes);
+    }
+
+    /**
+     * Gets the files that hashes belong to, with their download URLs
+     *
+     * @param hashes the sha1 or sha512 hashes of the files, can be mixed.
+     * @return the files by the hashes you passed and in the same order, hashes of unknown files are left out
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public Map<String, VersionFile> filesFromHashes(String... hashes) {
+        // one request can only look up one kind of hash, but multiple of those then. Modrinth seems to use lowercase hashes
+        Map<String, VersionFile> byHash = new HashMap<>();
+        for (String algorithm : List.of("sha512", "sha1")) {
+            String[] wanted = Arrays.stream(hashes)
+                    .filter(hash -> hash.length() == (algorithm.equals("sha512") ? 128 : 40))
+                    .map(hash -> hash.toLowerCase(Locale.ROOT))
+                    .distinct()
+                    .toArray(String[]::new);
+            if (wanted.length == 0) {
+                continue;
+            }
+            for (Version version : fromHashes(wanted)) {
+                for (VersionFile file : version.getFiles()) {
+                    String hash = file.getHashes().get(algorithm);
+                    if (hash != null) {
+                        byHash.putIfAbsent(hash.toLowerCase(Locale.ROOT), file);
+                    }
+                }
+            }
+        }
+
+        Map<String, VersionFile> result = new LinkedHashMap<>();
+        for (String hash : hashes) {
+            VersionFile file = byHash.get(hash.toLowerCase(Locale.ROOT));
+            if (file != null) {
+                result.put(hash, file);
+            }
+        }
+        return result;
     }
 
     /**

@@ -30,6 +30,7 @@
  * <pre>{@code
  * Version version = modrinth.versions().fromHash("file-hash");
  * List<Version> versions = modrinth.versions().fromHashes("file-hash-1", "file-hash-2");
+ * Map<String, VersionFile> files = modrinth.versions().filesFromHashes("file-hash-1", "file-hash-2");
  * }</pre>
  *
  * <h2>Downloading</h2>
