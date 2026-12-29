@@ -19,6 +19,8 @@ public class FabricLoaderFetcher {
 
     /**
      * {@return the latest Fabric loader version}
+     * 
+     * Does not check if Fabric supports that version, for that, please use {@link #getLatestLoaderVersion(String)} instead.
      *
      * @throws NoLoadersFoundException if Fabric lists no loaders
      * @throws Exception if the request fails
@@ -36,6 +38,46 @@ public class FabricLoaderFetcher {
 
         return loaders
                 .get(0)
+                .asObject()
+                .get("version")
+                .asString();
+    }
+
+    /**
+     * {@return the latest Fabric loader version for the Minecraft version}
+     *
+     * <p>Unlike {@link #getLatestLoaderVersion()}, this one also checks that Fabric supports the Minecraft version
+     *
+     * @param minecraftVersion minecraft version
+     * @throws NoLoadersFoundException if Fabric lists no loaders for the Minecraft version
+     * @throws Exception if the request fails
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public static String getLatestLoaderVersion(
+            String minecraftVersion
+    ) throws Exception {
+
+        JsonArray loaders;
+        try {
+            loaders = JsonParser
+                    .parse(HttpUtil.get(ApiEndpoints.FABRIC_LOADER_META_URL + "/" + minecraftVersion))
+                    .asArray();
+        } catch (HttpException e) {
+            // fabric returns 400 if it doesn't know that version
+            if (e.getStatusCode() == 400) {
+                throw new NoLoadersFoundException("No Fabric loaders found for Minecraft " + minecraftVersion, "FABRIC", e);
+            }
+            throw e;
+        }
+
+        if (loaders.size() == 0) {
+            throw new NoLoadersFoundException("No Fabric loaders found for Minecraft " + minecraftVersion, "FABRIC");
+        }
+
+        return loaders
+                .get(0)
+                .asObject()
+                .get("loader")
                 .asObject()
                 .get("version")
                 .asString();

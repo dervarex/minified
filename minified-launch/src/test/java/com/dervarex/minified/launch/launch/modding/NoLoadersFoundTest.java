@@ -27,6 +27,13 @@ class NoLoadersFoundTest {
     }
 
     @Test
+    void fabricLatest() {
+        NoLoadersFoundException e = assertThrows(NoLoadersFoundException.class,
+                () -> FabricLoaderFetcher.getLatestLoaderVersion(UNKNOWN_MINECRAFT));
+        assertEquals("FABRIC", e.getLoader());
+    }
+
+    @Test
     void fabricProfile() {
         NoLoadersFoundException e = assertThrows(NoLoadersFoundException.class,
                 () -> FabricLoaderFetcher.getProfileJson(UNKNOWN_MINECRAFT, FabricLoaderFetcher.getLatestLoaderVersion()));
