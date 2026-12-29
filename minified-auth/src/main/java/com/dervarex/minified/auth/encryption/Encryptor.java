@@ -5,8 +5,8 @@ import com.dervarex.minified.auth.events.encryption.LoadEncryptedSessionEvent;
 import com.dervarex.minified.auth.events.encryption.MigrateEncryptedSessionEvent;
 import com.dervarex.minified.auth.events.encryption.SaveEncryptedSessionEvent;
 import com.dervarex.minified.events.EventBus;
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
+import com.dervarex.minified.utils.json.JsonObject;
+import com.dervarex.minified.utils.json.JsonParser;
 import org.apiguardian.api.API;
 
 import javax.crypto.Cipher;
@@ -41,7 +41,6 @@ public class Encryptor {
 
     private Encryptor() {}
 
-    private static final Gson GSON = new Gson();
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
@@ -108,7 +107,7 @@ public class Encryptor {
      * @throws IOException when the file can't be read
      * @throws GeneralSecurityException when decrypting fails, usually because the file is corrupt, was modified or was saved with another master key
      * @throws IllegalArgumentException when the file isn't valid Base64
-     * @throws com.google.gson.JsonParseException when the decrypted content isn't valid JSON
+     * @throws com.dervarex.minified.utils.json.JsonParseException when the decrypted content isn't valid JSON
      */
     public static JsonObject loadEncryptedSession(Path sessionFile, SecretKey masterKey, EventBus eventBus) throws IOException, GeneralSecurityException {
         if (!Files.exists(sessionFile)) {
@@ -194,6 +193,6 @@ public class Encryptor {
     }
 
     private static JsonObject parse(String json) {
-        return GSON.fromJson(json, JsonObject.class);
+        return JsonParser.parse(json).asObject();
     }
 }

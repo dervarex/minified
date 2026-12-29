@@ -1,7 +1,7 @@
 package com.dervarex.minified.auth.encryption;
 
 import com.dervarex.minified.events.EventBus;
-import com.google.gson.JsonObject;
+import com.dervarex.minified.utils.json.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -99,7 +99,7 @@ class EncryptorTest {
     void saveEncryptedSession_writesPrefixedBase64EncodedData() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
-        session.addProperty("token", "super-secret-value");
+        session.put("token", "super-secret-value");
 
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
 
@@ -117,7 +117,7 @@ class EncryptorTest {
     void saveEncryptedSession_createsFileWhenMissing() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
-        session.addProperty("k", "v");
+        session.put("k", "v");
 
         assertFalse(Files.exists(sessionFile));
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
@@ -129,15 +129,15 @@ class EncryptorTest {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject first = new JsonObject();
-        first.addProperty("v", "first");
+        first.put("v", "first");
         Encryptor.saveEncryptedSession(first, key, sessionFile, eventBus);
 
         JsonObject second = new JsonObject();
-        second.addProperty("v", "second");
+        second.put("v", "second");
         Encryptor.saveEncryptedSession(second, key, sessionFile, eventBus);
 
         JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
-        assertEquals("second", loaded.get("v").getAsString());
+        assertEquals("second", loaded.get("v").asString());
     }
 
     @Test
@@ -157,17 +157,17 @@ class EncryptorTest {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
-        session.addProperty("accessToken", "my-access-token");
-        session.addProperty("uuid", "069a79f4-44e9-4726-a5be-fca90e38aaf5");
-        session.addProperty("name", "Notch");
+        session.put("accessToken", "my-access-token");
+        session.put("uuid", "069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        session.put("name", "Notch");
 
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
         JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
 
         assertNotNull(loaded);
         assertEquals(session, loaded);
-        assertEquals("my-access-token", loaded.get("accessToken").getAsString());
-        assertEquals("069a79f4-44e9-4726-a5be-fca90e38aaf5", loaded.get("uuid").getAsString());
+        assertEquals("my-access-token", loaded.get("accessToken").asString());
+        assertEquals("069a79f4-44e9-4726-a5be-fca90e38aaf5", loaded.get("uuid").asString());
     }
 
     @Test
@@ -175,7 +175,7 @@ class EncryptorTest {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
-        session.addProperty("x", "y");
+        session.put("x", "y");
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
 
         // reload the key from disk
@@ -191,20 +191,20 @@ class EncryptorTest {
 
         JsonObject session = new JsonObject();
         JsonObject nested = new JsonObject();
-        nested.addProperty("a", 1);
-        nested.addProperty("b", true);
-        nested.addProperty("c", 3.14);
-        session.add("nested", nested);
-        session.addProperty("unicode", "héllo wörld 日本語 🎉"); // yes, this is intentional, it's to see if those characters work too
-        session.addProperty("nullValue", (String) null);
+        nested.put("a", 1);
+        nested.put("b", true);
+        nested.put("c", 3.14);
+        session.put("nested", nested);
+        session.put("unicode", "héllo wörld 日本語 🎉"); // yes, this is intentional, it's to see if those characters work too
+        session.putNull("nullValue");
 
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
         JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
 
         assertEquals(session, loaded);
-        assertEquals("héllo wörld 日本語 🎉", loaded.get("unicode").getAsString());
-        assertEquals(1, loaded.getAsJsonObject("nested").get("a").getAsInt());
-        assertTrue(loaded.getAsJsonObject("nested").get("b").getAsBoolean());
+        assertEquals("héllo wörld 日本語 🎉", loaded.get("unicode").asString());
+        assertEquals(1, loaded.getObject("nested").get("a").asInt());
+        assertTrue(loaded.getObject("nested").get("b").asBoolean());
     }
 
     @Test
@@ -228,12 +228,12 @@ class EncryptorTest {
         for (int i = 0; i < 10_000; i++) {
             big.append("abcdefghij");
         }
-        session.addProperty("blob", big.toString());
+        session.put("blob", big.toString());
 
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
         JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
 
-        assertEquals(big.toString(), loaded.get("blob").getAsString());
+        assertEquals(big.toString(), loaded.get("blob").asString());
     }
 
     // Should error
@@ -242,7 +242,7 @@ class EncryptorTest {
     void loadEncryptedSession_withWrongKey_throwsException() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
-        session.addProperty("token", "value");
+        session.put("token", "value");
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
 
         KeyGenerator keyGen = KeyGenerator.getInstance("AES");
@@ -276,7 +276,7 @@ class EncryptorTest {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
-        session.addProperty("token", "value");
+        session.put("token", "value");
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
 
         // cut the ciphertext in half
@@ -293,7 +293,7 @@ class EncryptorTest {
     void loadEncryptedSession_withModifiedCiphertext_throwsException() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
-        session.addProperty("token", "value");
+        session.put("token", "value");
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
 
         byte[] decoded = payload(sessionFile);
@@ -310,7 +310,7 @@ class EncryptorTest {
     void saveEncryptedSession_usesRandomIv() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
-        session.addProperty("token", "value");
+        session.put("token", "value");
 
         Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
         byte[] first = Files.readAllBytes(sessionFile);
@@ -356,7 +356,7 @@ class EncryptorTest {
     void loadEncryptedSession_readsAndMigratesLegacyFormat() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
-        session.addProperty("token", "legacy-value");
+        session.put("token", "legacy-value");
         writeLegacy(sessionFile, session, key);
 
         JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
@@ -370,7 +370,7 @@ class EncryptorTest {
     void migrateSession_migratesOnlyLegacyFiles() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
-        session.addProperty("k", "v");
+        session.put("k", "v");
         writeLegacy(sessionFile, session, key);
 
         assertTrue(Encryptor.migrateSession(sessionFile, key, eventBus));

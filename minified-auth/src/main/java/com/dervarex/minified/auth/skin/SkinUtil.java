@@ -4,10 +4,10 @@ import com.dervarex.minified.auth.user.MinecraftAccount;
 import com.dervarex.minified.utils.ApiEndpoints;
 import com.dervarex.minified.utils.exceptions.HttpException;
 import com.dervarex.minified.utils.http.HttpUtil;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.dervarex.minified.utils.json.JsonArray;
+import com.dervarex.minified.utils.json.JsonObject;
+import com.dervarex.minified.utils.json.JsonParser;
+import com.dervarex.minified.utils.json.JsonValue;
 import org.apiguardian.api.API;
 
 import java.io.IOException;
@@ -59,40 +59,39 @@ public final class SkinUtil {
     public static Skin fetchSkin(String uuid) throws IOException, HttpException {
         String undashed = uuid.replace("-", "");
         String json = HttpUtil.get(ApiEndpoints.PROFILE_ENDPOINT + undashed + "?unsigned=false");
-        JsonObject profile = JsonParser.parseString(json).getAsJsonObject();
-        JsonArray properties = profile.getAsJsonArray("properties");
+        JsonObject profile = JsonParser.parse(json).asObject();
+        JsonArray properties = profile.getArray("properties");
         if (properties == null) return null;
 
-        for (JsonElement element : properties) {
-            JsonObject property = element.getAsJsonObject();
-            JsonElement name = property.get("name");
-            if (name == null || !"textures".equals(name.getAsString())) continue;
+        for (JsonValue element : properties) {
+            JsonObject property = element.asObject();
+            if (!"textures".equals(property.getString("name"))) continue;
 
-            return parseTexturesProperty(property.get("value").getAsString());
+            return parseTexturesProperty(property.getString("value"));
         }
         return null;
     }
 
     private static Skin parseTexturesProperty(String base64Value) {
         String decoded = new String(Base64.getDecoder().decode(base64Value), StandardCharsets.UTF_8);
-        JsonObject textures = JsonParser.parseString(decoded).getAsJsonObject().getAsJsonObject("textures");
+        JsonObject textures = JsonParser.parse(decoded).asObject().getObject("textures");
         if (textures == null) return null;
 
-        JsonObject skin = textures.getAsJsonObject("SKIN");
+        JsonObject skin = textures.getObject("SKIN");
         if (skin == null || !skin.has("url")) return null;
 
         SkinModel model = SkinModel.CLASSIC;
         if (skin.has("metadata")) {
-            JsonObject metadata = skin.getAsJsonObject("metadata");
+            JsonObject metadata = skin.getObject("metadata");
             if (metadata.has("model")) {
-                model = SkinModel.fromString(metadata.get("model").getAsString());
+                model = SkinModel.fromString(metadata.getString("model"));
             }
         }
 
-        JsonObject cape = textures.getAsJsonObject("CAPE");
-        String capeUrl = (cape != null && cape.has("url")) ? cape.get("url").getAsString() : null;
+        JsonObject cape = textures.getObject("CAPE");
+        String capeUrl = (cape != null && cape.has("url")) ? cape.getString("url") : null;
 
-        return new Skin(skin.get("url").getAsString(), model, capeUrl);
+        return new Skin(skin.getString("url"), model, capeUrl);
     }
 
     /**

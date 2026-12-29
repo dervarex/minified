@@ -6,6 +6,6 @@ module minified.minified.java.main {
     exports com.dervarex.minified.java.exceptions;
     requires java.net.http;
     requires transitive minified.minified.events.main;
-    requires minified.minified.utils.main;
+    requires transitive minified.minified.utils.main;
     requires transitive org.apiguardian.api;
 }

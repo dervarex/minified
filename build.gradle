@@ -22,7 +22,6 @@ configure(subprojects.findAll { it.name != 'docs' }) {
         failOnMissingModuleInfo = false
         automaticModule('net.raphimc:MinecraftAuth', 'MinecraftAuth')
         automaticModule('net.lenni0451.commons:httpclient', 'httpclient')
-        automaticModule('net.lenni0451.commons:gson', 'net.lenni0451.commons.gson')
     }
 
     java {

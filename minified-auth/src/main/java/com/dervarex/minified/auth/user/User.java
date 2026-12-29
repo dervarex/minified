@@ -1,6 +1,6 @@
 package com.dervarex.minified.auth.user;
 
-import com.google.gson.JsonObject;
+import com.dervarex.minified.utils.json.JsonObject;
 import org.apiguardian.api.API;
 
 import java.util.Objects;
