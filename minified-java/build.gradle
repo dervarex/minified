@@ -1,22 +1,7 @@
-plugins {
-    id 'java-library'
-    id 'maven-publish'
-}
-
 description = 'Java platform utilities'
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
 
 dependencies {
     api 'org.apiguardian:apiguardian-api:1.1.2'
-    implementation project(':minified-utils')
-    implementation project(':minified-events')
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
+    api project(':minified-utils')
+    api project(':minified-events')
 }

@@ -1,5 +1,6 @@
 package com.dervarex.minified.auth;
 
+import com.dervarex.minified.utils.json.JsonObject;
 import org.apiguardian.api.API;
 
 /**
@@ -49,5 +50,23 @@ public class LoginState {
         this.verificationUri = other.verificationUri;
         this.directVerificationUri = other.directVerificationUri;
         this.username = other.username;
+    }
+
+    // fields that are null are left out
+    String toJson() {
+        JsonObject json = new JsonObject();
+        put(json, "status", status == null ? null : status.name());
+        put(json, "message", message);
+        put(json, "userCode", userCode);
+        put(json, "verificationUri", verificationUri);
+        put(json, "directVerificationUri", directVerificationUri);
+        put(json, "username", username);
+        return json.toJson();
+    }
+
+    private static void put(JsonObject json, String key, String value) {
+        if (value != null) {
+            json.put(key, value);
+        }
     }
 }

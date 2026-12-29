@@ -11,11 +11,10 @@ import com.dervarex.minified.auth.user.User;
 import com.dervarex.minified.events.Event;
 import com.dervarex.minified.events.EventBus;
 import com.dervarex.minified.utils.exceptions.NoConnectionException;
+import com.dervarex.minified.utils.json.JsonObject;
 import com.dervarex.minified.utils.network.NetworkUtil;
 import com.dervarex.minified.utils.os.OS;
 import com.dervarex.minified.utils.os.XdgDirs;
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
 import net.lenni0451.commons.httpclient.HttpClient;
 import net.raphimc.minecraftauth.MinecraftAuth;
 import net.raphimc.minecraftauth.step.java.StepMCProfile;
@@ -48,7 +47,6 @@ public class AuthManager {
     private AuthManager() {}
 
     private static final Map<String, User> session = new ConcurrentHashMap<>();
-    private static final Gson GSON = new Gson();
     private static final List<LoginStateChangeListener> listeners = new CopyOnWriteArrayList<>();
     private static Path BASE_DIR;
     private static Path KEY_FILE;
@@ -235,7 +233,7 @@ public class AuthManager {
      * then creates and caches the corresponding User instance.
      */
     private static User persistSession(StepFullJavaSession.FullJavaSession javaSession) throws Exception {
-        JsonObject serialized = MinecraftAuth.JAVA_DEVICE_CODE_LOGIN.toJson(javaSession);
+        JsonObject serialized = SessionConverter.toJson(javaSession);
         // session.enc is the most recent login, so we don't break the backwards compatibility of v3.2.0 and before
         Encryptor.saveEncryptedSession(serialized, masterKey, SESSION_FILE, eventBus);
 
@@ -277,7 +275,7 @@ public class AuthManager {
         synchronized (AuthManager.class) {
             // Already in progress?
             if (loginState.status == LoginStatus.PENDING || loginState.status == LoginStatus.STARTING) {
-                return GSON.toJson(loginState);
+                return loginState.toJson();
             }
             login = prepareDeviceCodeLogin();
         }
@@ -289,7 +287,7 @@ public class AuthManager {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        return GSON.toJson(loginState);
+        return loginState.toJson();
     }
 
     /**
@@ -448,7 +446,7 @@ public class AuthManager {
      */
     @API(status=API.Status.STABLE)
     public static synchronized String getLoginStateJson() {
-        return GSON.toJson(loginState);
+        return loginState.toJson();
     }
 
     /**
@@ -488,7 +486,7 @@ public class AuthManager {
             HttpClient httpClient = MinecraftAuth.createHttpClient();
 
             StepFullJavaSession.FullJavaSession loaded =
-                    MinecraftAuth.JAVA_DEVICE_CODE_LOGIN.fromJson(saved);
+                    SessionConverter.fromJson(saved);
 
             StepFullJavaSession.FullJavaSession refreshed =
                     MinecraftAuth.JAVA_DEVICE_CODE_LOGIN.refresh(httpClient, loaded);
@@ -538,7 +536,7 @@ public class AuthManager {
             HttpClient httpClient = MinecraftAuth.createHttpClient();
             StepFullJavaSession.FullJavaSession refreshed = MinecraftAuth.JAVA_DEVICE_CODE_LOGIN.refresh(
                     httpClient,
-                    MinecraftAuth.JAVA_DEVICE_CODE_LOGIN.fromJson(saved)
+                    SessionConverter.fromJson(saved)
             );
             return persistSession(refreshed);
         } catch (Exception e) {
@@ -561,7 +559,7 @@ public class AuthManager {
         try {
             JsonObject saved = Encryptor.loadEncryptedSession(sessionFile(uuid), masterKey, eventBus);
             if (saved == null) return null;
-            User user = toUser(MinecraftAuth.JAVA_DEVICE_CODE_LOGIN.fromJson(saved), saved);
+            User user = toUser(SessionConverter.fromJson(saved), saved);
             session.put(user.getMinecraftUUID().getDashed().toString(), user);
             return user;
         } catch (Exception e) {
@@ -583,7 +581,7 @@ public class AuthManager {
         if (Files.exists(SESSION_FILE)) {
             try {
                 JsonObject latest = Encryptor.loadEncryptedSession(SESSION_FILE, masterKey, eventBus);
-                if (latest != null && uuid.equals(MinecraftAuth.JAVA_DEVICE_CODE_LOGIN.fromJson(latest).getMcProfile().getId())) {
+                if (latest != null && uuid.equals(SessionConverter.fromJson(latest).getMcProfile().getId())) {
                     removed |= Files.deleteIfExists(SESSION_FILE);
                 }
             } catch (IOException e) {

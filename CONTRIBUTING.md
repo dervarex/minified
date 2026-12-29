@@ -115,6 +115,7 @@ We're not really strict about that, just trying to keep stuff consistent.
 - Don't call a method doStuff() or idk()
 - Do not swallow exceptions.
 - Don't do any UI things in this library, seriously, this is a Backend Library, not a design framework :)
+- If a type of another module or library is in your public API, that dependency has to be `api` in the `build.gradle` and `requires transitive` in the `module-info.java`, everything else is `implementation` and `requires`.
 - Avoid adding third-party dependencies, we've got most things already in minified-utils, only a good reason justifies a library.
 - Public API gets an APIGuardian `@API` status, directly, through its class or
   `package-info.java`. New things should start as `EXPERIMENTAL` and get marked as Stable

@@ -34,8 +34,9 @@
  *     grouped by the step they belong to</li>
  * </ul>
  *
- * <p>This module requires {@code com.dervarex.minified.auth.main} transitively, so the {@code User} type is
- * available with only one implementation</p>
+ * <p>This module brings {@code minified-auth}, {@code minified-java}, {@code minified-utils} and {@code minified-events}
+ * with it, so types like {@code User}, {@code JavaManager}, {@code VersionListProvider} and {@code EventBus} are available
+ * with only one dependency. {@code minified-modrinth} is optional and has to be added separately</p>
  */
 module minified.minified.launch.main {
     requires java.net.http;
@@ -43,10 +44,10 @@ module minified.minified.launch.main {
     requires static lombok;
     requires transitive minified.minified.auth.main;
     requires transitive minified.minified.events.main;
-    requires minified.minified.java.main;
+    requires transitive minified.minified.java.main;
     requires static org.jetbrains.annotations;
     requires org.jsoup;
-    requires minified.minified.utils.main;
+    requires transitive minified.minified.utils.main;
     requires static minified.minified.modrinth.main;
     requires transitive org.apiguardian.api;
 

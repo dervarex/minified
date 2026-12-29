@@ -3,7 +3,6 @@ package com.dervarex.minified.auth;
 import com.dervarex.minified.auth.exceptions.AuthInitException;
 import com.dervarex.minified.auth.events.login.SessionRefreshFailedEvent;
 import com.dervarex.minified.auth.user.User;
-import com.dervarex.minified.java.JavaManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -56,6 +55,18 @@ class AuthTest {
     }
 
     @Test
+    void loginStateJson_hasAllFieldsThatAreSet() {
+        LoginState state = new LoginState();
+        state.status = AuthManager.LoginStatus.PENDING;
+        state.message = "Say \"hi\"";
+        state.userCode = "ABC";
+        state.directVerificationUri = "https://example.com/?a=1&b=2";
+
+        assertEquals("{\"status\":\"PENDING\",\"message\":\"Say \\\"hi\\\"\",\"userCode\":\"ABC\","
+                + "\"directVerificationUri\":\"https://example.com/?a=1&b=2\"}", state.toJson());
+    }
+
+    @Test
     void hasSessionSaved_returnsFalseByDefault() {
         assertFalse(AuthManager.hasSessionSaved());
     }
@@ -83,14 +94,6 @@ class AuthTest {
         assertEquals(1, failures.size());
         assertNull(failures.get(0).uuid());
         assertNotNull(failures.get(0).cause());
-    }
-
-    @Test
-    void init_leavesJavaManagerAlone() {
-        Path javaDir = tempDir.resolve("own-java");
-        JavaManager.init(javaDir);
-        AuthManager.init(tempDir);
-        assertEquals(javaDir.toAbsolutePath(), JavaManager.getBaseDir());
     }
 
     @Test

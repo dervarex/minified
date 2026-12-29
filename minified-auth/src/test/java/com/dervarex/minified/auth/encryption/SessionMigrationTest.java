@@ -2,7 +2,7 @@ package com.dervarex.minified.auth.encryption;
 
 import com.dervarex.minified.auth.SessionMigration;
 import com.dervarex.minified.events.EventBus;
-import com.google.gson.JsonObject;
+import com.dervarex.minified.utils.json.JsonObject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,7 +36,7 @@ class SessionMigrationTest {
         Path sessionsDir = Files.createDirectories(baseDir.resolve("sessions"));
 
         JsonObject session = new JsonObject();
-        session.addProperty("token", "value");
+        session.put("token", "value");
         Path latest = baseDir.resolve("session.enc");
         Path legacy = sessionsDir.resolve("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.enc");
         Path current = sessionsDir.resolve("bbbbbbbbbbbbbbbbbbbbbbbbbbb.enc");

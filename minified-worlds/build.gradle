@@ -1,37 +1,15 @@
-plugins {
-    id 'java-library'
-    id 'maven-publish'
-}
-
 description = "Utility for Reading and Modifying Minecraft Worlds (26.1+)"
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
-
 dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-
     api 'org.apiguardian:apiguardian-api:1.1.2'
-    compileOnly 'org.projectlombok:lombok:1.18.34'
-    annotationProcessor 'org.projectlombok:lombok:1.18.34'
+    api project(':minified-utils')
 
     compileOnly 'org.jetbrains:annotations:24.1.0'
-    implementation project(":minified-utils")
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
+    compileOnly 'org.projectlombok:lombok:1.18.34'
+    annotationProcessor 'org.projectlombok:lombok:1.18.34'
 }
 
 tasks.withType(Test).configureEach {
-    enabled = true
     testLogging {
         showStandardStreams = true
         events "passed", "failed", "skipped", "standardOut", "standardError"

@@ -1,44 +1,21 @@
-plugins {
-    id 'java-library'
-    id 'maven-publish'
-}
-
 description = 'Launch/runtime utilities'
 
-repositories {
-    mavenCentral()
-    mavenLocal()
-
-    maven {
-        url = 'https://repo.opencollab.dev/main/'
-    }
-}
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
 dependencies {
-    implementation project(":minified-java")
-    implementation project(":minified-auth")
-    implementation project(":minified-utils")
-    implementation project(":minified-events")
-    // only for ModrinthProfileFiles, if you want to use it too then implement it yourself
-    compileOnly project(":minified-modrinth")
-    testImplementation project(":minified-modrinth")
     api 'org.apiguardian:apiguardian-api:1.1.2'
+    api project(':minified-auth')
+    api project(':minified-java')
+    api project(':minified-utils')
+    api project(':minified-events')
+
     implementation 'org.jsoup:jsoup:1.21.1'
 
-    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    // only for ModrinthProfileFiles, if you want to use it too then implement it yourself
+    compileOnly project(':minified-modrinth')
+    testImplementation project(':minified-modrinth')
+
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'org.projectlombok:lombok:1.18.42'
-
-    implementation 'com.google.code.gson:gson:2.14.0'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
 }
 
 tasks.withType(Test).configureEach {

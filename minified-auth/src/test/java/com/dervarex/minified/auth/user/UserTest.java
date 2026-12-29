@@ -1,6 +1,6 @@
 package com.dervarex.minified.auth.user;
 
-import com.google.gson.JsonObject;
+import com.dervarex.minified.utils.json.JsonObject;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -16,7 +16,7 @@ class UserTest {
 
     private static JsonObject session(String token) {
         JsonObject obj = new JsonObject();
-        obj.addProperty("accessToken", token);
+        obj.put("accessToken", token);
         return obj;
     }
 

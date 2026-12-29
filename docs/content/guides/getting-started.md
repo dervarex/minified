@@ -25,6 +25,8 @@ dependencies {
     implementation 'io.github.dervarex.minified:minified-launch:{{version}}'
 }
 ```
+`minified-launch` already brings `minified-auth`, `minified-java`, `minified-utils` and `minified-events` with it, so you only need this one. `minified-modrinth` and `minified-worlds` are separate, add them if you want to use them.
+
 Now, reload the Gradle project to download the dependencies.
 
 Once that finishes, you can start coding your launcher.
