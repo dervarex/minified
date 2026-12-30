@@ -7,8 +7,7 @@
 (function () {
   var path = location.pathname;
   addEventListener('DOMContentLoaded', function () {
-    // project pages live below /<repository>/
-    document.querySelector('a').href = '/' + path.split('/')[1] + '/';
+    document.querySelector('a').href = '/';
   });
   var index = path.indexOf('/latest/');
   if (index < 0) return;
