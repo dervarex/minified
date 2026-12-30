@@ -1,6 +1,7 @@
 package com.dervarex.minified.modrinth;
 
 import com.dervarex.minified.modrinth.loaders.Loader;
+import com.dervarex.minified.modrinth.versions.VersionType;
 import org.apiguardian.api.API;
 
 import java.util.Arrays;
@@ -23,6 +24,7 @@ import java.util.Objects;
 public final class VersionSearchOptions {
     private final List<String> gameVersions;
     private final List<Loader> loaders;
+    private final List<VersionType> versionTypes;
     private final Boolean featured;
     private final int limit;
     private final int offset;
@@ -30,6 +32,7 @@ public final class VersionSearchOptions {
     private VersionSearchOptions(Builder builder) {
         this.gameVersions = builder.gameVersions;
         this.loaders = builder.loaders;
+        this.versionTypes = builder.versionTypes;
         this.featured = builder.featured;
         this.limit = builder.limit;
         this.offset = builder.offset;
@@ -54,6 +57,12 @@ public final class VersionSearchOptions {
         return loaders;
     }
 
+    /** {@return the release channels, empty for any} */
+    @API(status = API.Status.EXPERIMENTAL)
+    public List<VersionType> getVersionTypes() {
+        return versionTypes;
+    }
+
     /** {@return only featured versions for {@code true}, only not featured ones for {@code false}, {@code null} for both} */
     public Boolean getFeatured() {
         return featured;
@@ -75,6 +84,7 @@ public final class VersionSearchOptions {
     public static final class Builder {
         private List<String> gameVersions = List.of();
         private List<Loader> loaders = List.of();
+        private List<VersionType> versionTypes = List.of();
         private Boolean featured;
         private int limit = 0;
         private int offset = 0;
@@ -106,6 +116,24 @@ public final class VersionSearchOptions {
          */
         public Builder loaders(Loader... loaders) {
             this.loaders = loaders == null ? List.of() : Arrays.stream(loaders).filter(Objects::nonNull).distinct().toList();
+            return this;
+        }
+
+        /**
+         * Only matches versions of one of these release channels, for example only {@link VersionType#RELEASE} to
+         * leave out betas and alphas
+         *
+         * @param versionTypes the release channels
+         * @return this builder
+         * @throws IllegalArgumentException for {@link VersionType#UNKNOWN}, Modrinth can't filter by that
+         */
+        @API(status = API.Status.EXPERIMENTAL)
+        public Builder versionTypes(VersionType... versionTypes) {
+            List<VersionType> types = versionTypes == null ? List.of() : Arrays.stream(versionTypes).filter(Objects::nonNull).distinct().toList();
+            if (types.contains(VersionType.UNKNOWN)) {
+                throw new IllegalArgumentException("can't filter by VersionType.UNKNOWN");
+            }
+            this.versionTypes = types;
             return this;
         }
 

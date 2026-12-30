@@ -105,6 +105,27 @@ class VersionsClientTest {
     }
 
     @Test
+    void latestCanBeLimitedToReleases() {
+        VersionSearchOptions releases = VersionSearchOptions.builder().versionTypes(VersionType.RELEASE).build();
+        Version latest = versions.getLatest("modmenu", releases);
+
+        assertEquals(VersionType.RELEASE, latest.getVersionType());
+        String sha1 = latest.getPrimaryFile().getHashes().get("sha1");
+        assertEquals(VersionType.RELEASE, versions.latestFromHashes(releases, sha1).getFirst().getVersionType());
+    }
+
+    @Test
+    void filtersBySeveralVersionTypes() {
+        List<Version> found = versions.getByProject("modmenu", VersionSearchOptions.builder()
+                .versionTypes(VersionType.BETA, VersionType.ALPHA)
+                .limit(5)
+                .build());
+
+        assertEquals(5, found.size());
+        assertTrue(found.stream().noneMatch(version -> version.getVersionType() == VersionType.RELEASE));
+    }
+
+    @Test
     void unknownVersionNumbersAreNotFound() {
         assertThrows(ModrinthNotFoundException.class, () -> versions.getByNumber("iris", "no-such-version"));
     }
