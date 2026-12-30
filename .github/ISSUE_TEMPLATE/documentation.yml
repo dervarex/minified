@@ -21,7 +21,7 @@ body:
     id: where
     attributes:
       label: Link to the Documentation Page that's wrong
-      placeholder: https://dervarex.github.io/minified/3.3.0/
+      placeholder: https://minified.dervarex.com/3.3.0/
     validations:
       required: true
 

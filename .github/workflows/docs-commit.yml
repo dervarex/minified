@@ -190,6 +190,7 @@ jobs:
           sparse-checkout: |
             docs/engine
             docs/publish-engine.sh
+            docs/wrangler.jsonc
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -224,6 +225,13 @@ jobs:
           done
           exit 1
 
+      - name: Deploy to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          printf '%s\n' .git .nojekyll README.md > pages/.assetsignore
+          npx --yes wrangler@4 deploy --config main/docs/wrangler.jsonc --assets pages
+
   reply:
     name: Send the result
     needs: [resolve, build, publish]
@@ -257,7 +265,7 @@ jobs:
             const { SHA, DIR, EXISTS, ERROR, INPUT, FIRST, RELEASE, BUILD, PUBLISH } = process.env;
             const issue_number = context.payload.issue.number;
             const commit = (SHA || '').slice(0, 7);
-            const url = `https://${context.repo.owner.toLowerCase()}.github.io/${context.repo.repo}/${DIR}/`;
+            const url = `https://minified.dervarex.com/${DIR}/`;
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
 
             const messages = {
@@ -286,7 +294,7 @@ jobs:
               await close('completed');
             } else if (BUILD === 'success' && PUBLISH === 'success') {
               await reply('built');
-              // GitHub Pages deploys gh-pages on its own, we wait until the page is there (10 minutes at most)
+              // Cloudflare needs a moment until it's everywhere, we wait until the page is there (10 minutes at most)
               const deployed = () => fetch(`${url}?${Date.now()}`, { method: 'HEAD' }).then((r) => r.ok, () => false);
               let ok = false;
               for (let i = 0; i < 60 && !(ok = await deployed()); i++) {

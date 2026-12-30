@@ -52,6 +52,7 @@ them there instead of in the Markdown so the javadoc jar has them too.
 
 The `Docs` workflow publishes every version to its own directory on the `gh-pages` branch (`/3.1.0/`, ...),
 keeps `versions.json` for the version picker in the header and redirects the site root to the latest version.
+The branch stores the pages, the workflow deploys it to https://minified.dervarex.com using Cloudflare Workers.
 `/latest/<page>` links resolve to the latest version as well. A push to `master` rebuilds `/<version>-SNAPSHOT/` for the
 version currently set in the root `build.gradle`
 

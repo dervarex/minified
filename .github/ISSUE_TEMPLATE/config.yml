@@ -5,7 +5,7 @@ contact_links:
     about: Leaked tokens, code that runs when it shouldn't, ... Please report these privately, not as a public issue
 
   - name: Documentation
-    url: https://dervarex.github.io/minified/
+    url: https://minified.dervarex.com/
     about: Guides and the full API reference, maybe your answer is already in there
   - name: Discord
     url: https://discord.gg/fhbcfMSvBy

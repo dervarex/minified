@@ -102,7 +102,7 @@ Passing `null` as the user launches Minecraft in offline mode.
 
 ## Documentation
 
-Documentation is available in the Javadoc, and on the [Documentation Website](https://dervarex.github.io/minified/)
+Documentation is available in the Javadoc, and on the [Documentation Website](https://minified.dervarex.com/)
 
 ## Community
 

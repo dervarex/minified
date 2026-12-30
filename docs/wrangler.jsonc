@@ -1,0 +1,10 @@
+{
+  // minified.dervarex.com
+  "name": "minified-docs",
+  "account_id": "b30eb98fa07494afe147a343983867bc",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "minified.dervarex.com", "custom_domain": true }]
+}
