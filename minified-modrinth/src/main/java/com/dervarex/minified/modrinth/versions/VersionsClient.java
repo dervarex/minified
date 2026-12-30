@@ -93,20 +93,21 @@ public final class VersionsClient extends AbstractModrinthClient {
         Objects.requireNonNull(options, "options");
         return getByProject(projectIdOrSlug, options.getGameVersions(),
                 options.getLoaders().stream().map(Loader::getApiValue).toList(),
-                options.getFeatured(), options.getLimit(), options.getOffset());
+                options.getVersionTypes(), options.getFeatured(), options.getLimit(), options.getOffset());
     }
 
     /**
-     * Gets the newest version of a project that matches the options
+     * Gets the newest version of a project that matches the options. That can be a beta or alpha, set
+     * {@link VersionSearchOptions.Builder#versionTypes(VersionType...)} if you only want releases
      *
      * @param projectIdOrSlug the ID or slug of the project
-     * @param options         which versions to look at
+     * @param options         only the game versions, loaders and version types are used
      * @return the version, {@code null} if none matches
      */
     public Version getLatest(String projectIdOrSlug, VersionSearchOptions options) {
         Objects.requireNonNull(options, "options");
         return getLatest(projectIdOrSlug, options.getGameVersions(),
-                options.getLoaders().stream().map(Loader::getApiValue).toList());
+                options.getLoaders().stream().map(Loader::getApiValue).toList(), options.getVersionTypes());
     }
 
     /**
@@ -171,11 +172,12 @@ public final class VersionsClient extends AbstractModrinthClient {
     }
 
     /**
-     * Gets the newest version of each file's project
+     * Gets the newest version of each file's project. That can be a beta or alpha, set
+     * {@link VersionSearchOptions.Builder#versionTypes(VersionType...)} if you only want releases
      *
-     * @param options only the game versions and loaders are used, empty options for any
+     * @param options only the game versions, loaders and version types are used, empty options for any
      * @param hashes  the sha1 or sha512 hashes of the files
-     * @return the versions in the order of the hashes, hashes of unknown files are left out
+     * @return the versions in the order of the hashes, hashes of unknown files or without a matching version are left out
      */
     public List<Version> latestFromHashes(VersionSearchOptions options, String... hashes) {
         Objects.requireNonNull(options, "options");
@@ -183,18 +185,33 @@ public final class VersionsClient extends AbstractModrinthClient {
     }
 
     Version getLatest(String projectIdOrSlug, List<String> gameVersions, List<String> loaders) {
-        List<Version> versions = getByProject(projectIdOrSlug, gameVersions, loaders, null, 1, 0);
+        return getLatest(projectIdOrSlug, gameVersions, loaders, List.of());
+    }
+
+    private Version getLatest(String projectIdOrSlug, List<String> gameVersions, List<String> loaders, List<VersionType> versionTypes) {
+        List<Version> versions = getByProject(projectIdOrSlug, gameVersions, loaders, versionTypes, null, 1, 0);
         return versions.isEmpty() ? null : versions.getFirst();
     }
 
     private List<Version> getByProject(String projectIdOrSlug, List<String> gameVersions, List<String> loaders,
-                                       Boolean featured, int limit, int offset) {
+                                       List<VersionType> versionTypes, Boolean featured, int limit, int offset) {
+        if (versionTypes.size() > 1) {
+            // Modrinth only takes one type here, so filter ourselves. The paging has to come after that
+            return getByProject(projectIdOrSlug, gameVersions, loaders, List.of(), featured, 0, 0).stream()
+                    .filter(version -> versionTypes.contains(version.getVersionType()))
+                    .skip(offset)
+                    .limit(limit > 0 ? limit : Long.MAX_VALUE)
+                    .toList();
+        }
         Map<String, String> query = new LinkedHashMap<>();
         if (!gameVersions.isEmpty()) {
             query.put("game_versions", toJsonArray(gameVersions));
         }
         if (!loaders.isEmpty()) {
             query.put("loaders", toJsonArray(loaders));
+        }
+        if (!versionTypes.isEmpty()) {
+            query.put("version_type", versionTypes.getFirst().getApiValue());
         }
         if (featured != null) {
             query.put("featured", String.valueOf(featured));
@@ -220,6 +237,9 @@ public final class VersionsClient extends AbstractModrinthClient {
         }
         if (options != null && !options.getGameVersions().isEmpty()) {
             body.append(",\"game_versions\":").append(toJsonArray(options.getGameVersions()));
+        }
+        if (options != null && !options.getVersionTypes().isEmpty()) {
+            body.append(",\"version_types\":").append(toJsonArray(options.getVersionTypes().stream().map(VersionType::getApiValue).toList()));
         }
         return body.append('}').toString();
     }

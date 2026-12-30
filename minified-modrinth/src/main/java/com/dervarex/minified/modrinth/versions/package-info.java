@@ -32,7 +32,15 @@
  * List<Version> versions = modrinth.versions().fromHashes("file-hash-1", "file-hash-2");
  * Map<String, VersionFile> files = modrinth.versions().filesFromHashes("file-hash-1", "file-hash-2");
  * }</pre>
+ * <p>
+ * Betas and alphas are included by default, you should ask for releases only if you don't want them:
+ * <pre>{@code
+ * VersionSearchOptions releases = VersionSearchOptions.builder()
+ *         .versionTypes(VersionType.RELEASE)
+ *         .build();
  *
+ * Version latestRelease = modrinth.versions().getLatest("modmenu", releases);
+ * }</pre>
  * <h2>Downloading</h2>
  * <pre>{@code
  * Path jar = version.download(modsFolder);
