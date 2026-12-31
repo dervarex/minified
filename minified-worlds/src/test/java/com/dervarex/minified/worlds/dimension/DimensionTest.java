@@ -9,7 +9,6 @@ import com.dervarex.minified.worlds.poi.PoiData;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -49,7 +48,7 @@ class DimensionTest {
     @Test
     void readingUngeneratedChunkReturnsNull(@TempDir Path worldDir) throws IOException {
         createRegionFolder(worldDir, "overworld", "region");
-        Dimension dimension = new Overworld(worldDir.toFile());
+        Dimension dimension = new Overworld(worldDir);
 
         assertNull(dimension.readChunk(0, 0));
         dimension.close();
@@ -58,7 +57,7 @@ class DimensionTest {
     @Test
     void testSaveAndReadChunk(@TempDir Path worldDir) throws IOException {
         createRegionFolder(worldDir, "overworld", "region");
-        Dimension dimension = new Overworld(worldDir.toFile());
+        Dimension dimension = new Overworld(worldDir);
 
         Chunk chunk = new Chunk(chunkNbt(5, -3));
         dimension.saveChunkData(chunk);
@@ -77,7 +76,7 @@ class DimensionTest {
     @Test
     void testSaveAndReadPoiData(@TempDir Path worldDir) throws IOException {
         createRegionFolder(worldDir, "the_nether", "poi");
-        Dimension dimension = new Nether(worldDir.toFile());
+        Dimension dimension = new Nether(worldDir);
 
         NbtCompound poiRoot = new NbtCompound();
         poiRoot.setCompound("Sections", new NbtCompound());
@@ -96,32 +95,44 @@ class DimensionTest {
     @Test
     void dimensionFromItsFolderReadsFromThatFolder(@TempDir Path worldDir) throws IOException {
         createRegionFolder(worldDir, "the_nether", "region");
-        new Nether(worldDir.toFile()).saveChunkData(new Chunk(chunkNbt(2, 3)));
+        new Nether(worldDir).saveChunkData(new Chunk(chunkNbt(2, 3)));
 
-        Dimension dimension = new Dimension(worldDir.resolve("dimensions/minecraft/the_nether").toFile());
+        Dimension dimension = new Dimension(worldDir.resolve("dimensions/minecraft/the_nether"));
         assertNotNull(dimension.readChunk(2, 3));
         dimension.close();
     }
 
     @Test
     void dimensionFromAnUnknownFolderThrows(@TempDir Path worldDir) {
-        assertThrows(IllegalArgumentException.class, () -> new Dimension(worldDir.toFile()));
+        assertThrows(IllegalArgumentException.class, () -> new Dimension(worldDir));
     }
 
     @Test
     void testGetDimensionTypeFromFolderName() {
-        File endFolder = new File("some/path/the_end");
+        Path endFolder = Path.of("some/path/the_end");
         assertEquals(DimensionType.End, DimensionType.fromFolder(endFolder));
 
-        File unknownFolder = new File("some/path/not_a_dimension");
+        Path unknownFolder = Path.of("some/path/not_a_dimension");
         assertNull(DimensionType.fromFolder(unknownFolder));
+        assertNull(DimensionType.fromFolder(Path.of("/")));
+    }
+
+    @Test
+    @SuppressWarnings("removal")
+    void theOldFileConstructorsOpenTheSameWorld(@TempDir Path worldDir) throws IOException {
+        createRegionFolder(worldDir, "the_nether", "region");
+        new Nether(worldDir).saveChunkData(new Chunk(chunkNbt(2, 3)));
+
+        assertNotNull(new Nether(worldDir.toFile()).readChunk(2, 3));
+        assertNotNull(new Dimension(worldDir.toFile(), DimensionType.Nether).readChunk(2, 3));
+        assertNotNull(new Dimension(worldDir.resolve("dimensions/minecraft/the_nether").toFile()).readChunk(2, 3));
     }
 
     @Test
     void savingAnEditedChunkRefreshesItsPointsOfInterest(@TempDir Path worldDir) throws IOException {
         createRegionFolder(worldDir, "overworld", "region");
         createRegionFolder(worldDir, "overworld", "poi");
-        Dimension dimension = new Overworld(worldDir.toFile());
+        Dimension dimension = new Overworld(worldDir);
         NbtCompound poiRoot = new NbtCompound();
         poiRoot.setCompound("Sections", new NbtCompound());
         PoiData poi = new PoiData(poiRoot);
@@ -144,7 +155,7 @@ class DimensionTest {
         createRegionFolder(worldDir, "overworld", "region");
         Path lockFile = worldDir.resolve("session.lock");
         Files.write(lockFile, new byte[0]);
-        Dimension dimension = new Overworld(worldDir.toFile());
+        Dimension dimension = new Overworld(worldDir);
 
         try (FileChannel game = FileChannel.open(lockFile, StandardOpenOption.WRITE); FileLock held = game.lock()) {
             assertThrows(IOException.class, () -> dimension.saveChunkData(new Chunk(chunkNbt(0, 0))));

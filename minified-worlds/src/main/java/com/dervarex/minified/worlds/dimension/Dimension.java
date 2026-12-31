@@ -13,6 +13,8 @@ import com.dervarex.minified.worlds.save.SessionLock;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import org.apiguardian.api.API;
@@ -29,7 +31,7 @@ public sealed class Dimension permits Overworld, Nether, End {
     private Versioned<ChunkTicket[]> chunkTickets;
     private Raids raids;
     private Versioned<WorldBorder> worldBorder;
-    private final File worldFolder;
+    private final Path worldFolder;
     private final Map<Long, RegionFile> regionFiles = new HashMap<>();
     private final Map<Long, RegionFile> poiFiles = new HashMap<>();
     private final Map<Long, RegionFile> entityFiles = new HashMap<>();
@@ -46,21 +48,46 @@ public sealed class Dimension permits Overworld, Nether, End {
      * @param worldFolder the world's folder, the one with the level.dat in it
      * @param type which dimension this is
      */
-    public Dimension(File worldFolder, DimensionType type) {
+    @API(status = API.Status.EXPERIMENTAL)
+    public Dimension(Path worldFolder, DimensionType type) {
         this.worldFolder = worldFolder;
         this.type = type;
     }
+
     /**
-     * Like {@link #Dimension(File, DimensionType)}, but here we're building the {@link DimensionType} Object ourselves using the folders name
+     * Opens a dimension of a world.
+     * @param worldFolder the world's folder, the one with the level.dat in it
+     * @param type which dimension this is
+     * @deprecated use {@link #Dimension(Path, DimensionType)}
+     */
+    @Deprecated(forRemoval = true)
+    public Dimension(File worldFolder, DimensionType type) {
+        this(worldFolder.toPath(), type);
+    }
+
+    /**
+     * Like {@link #Dimension(Path, DimensionType)}, but here we're building the {@link DimensionType} Object ourselves using the folders name
      * @param dimensionFolder the dimension's folder, like dimensions/minecraft/the_nether
      * @throws IllegalArgumentException if the folder isn't a vanilla dimension
      */
-    public Dimension(File dimensionFolder) {
+    @API(status = API.Status.EXPERIMENTAL)
+    public Dimension(Path dimensionFolder) {
         this.type = DimensionType.fromFolder(dimensionFolder);
         if (type == null) {
             throw new IllegalArgumentException(dimensionFolder + " isn't a vanilla dimension folder");
         }
-        this.worldFolder = dimensionFolder.getAbsoluteFile().getParentFile().getParentFile().getParentFile();
+        this.worldFolder = dimensionFolder.toAbsolutePath().getParent().getParent().getParent();
+    }
+
+    /**
+     * Opens a dimension from its own folder
+     * @param dimensionFolder the dimension's folder, like dimensions/minecraft/the_nether
+     * @throws IllegalArgumentException if the folder isn't a vanilla dimension
+     * @deprecated use {@link #Dimension(Path)}
+     */
+    @Deprecated(forRemoval = true)
+    public Dimension(File dimensionFolder) {
+        this(dimensionFolder.toPath());
     }
 
     private static long regionKey(int regionX, int regionZ) {
@@ -72,11 +99,8 @@ public sealed class Dimension permits Overworld, Nether, End {
      * @param category which kind of region files
      * @return the folder, it may not exist yet
      */
-    protected File dimensionFolder(RegionCategory category) {
-        return new File(
-                new File(new File(new File(worldFolder, "dimensions"), "minecraft"), type.dimensionName),
-                category.folderName
-        );
+    protected Path dimensionFolder(RegionCategory category) {
+        return worldFolder.resolve("dimensions").resolve("minecraft").resolve(type.dimensionName).resolve(category.folderName);
     }
 
     /**
@@ -91,9 +115,9 @@ public sealed class Dimension permits Overworld, Nether, End {
         long key = regionKey(regionX, regionZ);
         RegionFile existing = cache.get(key);
         if (existing != null) return existing;
-        File file = new File(dimensionFolder(category), "r." + regionX + "." + regionZ + ".mca");
-        if (!file.exists()) return null;
-        RegionFile opened = RegionFile.open(file);
+        Path file = dimensionFolder(category).resolve("r." + regionX + "." + regionZ + ".mca");
+        if (!Files.exists(file)) return null;
+        RegionFile opened = RegionFile.open(file.toFile());
         cache.put(key, opened);
         return opened;
     }
@@ -107,8 +131,8 @@ public sealed class Dimension permits Overworld, Nether, End {
         long key = regionKey(regionX, regionZ);
         RegionFile existing = cache.get(key);
         if (existing != null) return existing;
-        File file = new File(dimensionFolder(category), "r." + regionX + "." + regionZ + ".mca");
-        RegionFile opened = file.exists() ? RegionFile.open(file) : RegionFile.create(file);
+        Path file = dimensionFolder(category).resolve("r." + regionX + "." + regionZ + ".mca");
+        RegionFile opened = Files.exists(file) ? RegionFile.open(file.toFile()) : RegionFile.create(file.toFile());
         cache.put(key, opened);
         return opened;
     }
@@ -198,7 +222,7 @@ public sealed class Dimension permits Overworld, Nether, End {
      * @throws IOException if writing fails, or Minecraft has the world open right now
      */
     public void saveChunkData(Chunk chunk) throws IOException {
-        try (SessionLock.Handle lock = SessionLock.acquire(worldFolder.toPath())) {
+        try (SessionLock.Handle lock = SessionLock.acquire(worldFolder)) {
             RegionFile region = getOrCreateRegionFile(regionFiles, RegionCategory.REGION, chunk.chunkX() >> 5, chunk.chunkZ() >> 5);
             region.writeChunk(chunk.chunkX(), chunk.chunkZ(), chunk.raw());
             invalidatePoi(chunk);
@@ -232,7 +256,7 @@ public sealed class Dimension permits Overworld, Nether, End {
      * @throws IOException if writing fails, or Minecraft has the world open right now
      */
     public void savePoiData(int chunkX, int chunkZ, NbtCompound poiData) throws IOException {
-        try (SessionLock.Handle lock = SessionLock.acquire(worldFolder.toPath())) {
+        try (SessionLock.Handle lock = SessionLock.acquire(worldFolder)) {
             RegionFile poi = getOrCreateRegionFile(poiFiles, RegionCategory.POI, chunkX >> 5, chunkZ >> 5);
             poi.writeChunk(chunkX, chunkZ, poiData);
         }
@@ -260,7 +284,7 @@ public sealed class Dimension permits Overworld, Nether, End {
      * @throws IOException if writing fails, or Minecraft has the world open right now
      */
     public void saveEntityData(int chunkX, int chunkZ, NbtCompound entityData) throws IOException {
-        try (SessionLock.Handle lock = SessionLock.acquire(worldFolder.toPath())) {
+        try (SessionLock.Handle lock = SessionLock.acquire(worldFolder)) {
             RegionFile entities = getOrCreateRegionFile(entityFiles, RegionCategory.ENTITIES, chunkX >> 5, chunkZ >> 5);
             entities.writeChunk(chunkX, chunkZ, entityData);
         }

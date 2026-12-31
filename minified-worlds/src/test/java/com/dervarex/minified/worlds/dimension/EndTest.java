@@ -33,7 +33,7 @@ class EndTest {
 
     @Test
     void testDragonFightIsEmptyWhenFileIsMissing(@TempDir Path worldDir) {
-        End end = new End(worldDir.toFile());
+        End end = new End(worldDir);
         assertTrue(end.getEnderDragonFight().isEmpty());
     }
 
@@ -44,7 +44,7 @@ class EndTest {
         Files.createDirectories(fightDir);
         Writer.writeFile(fightDir.resolve("ender_dragon_fight.dat").toFile(), fightNbt());
 
-        End end = new End(worldDir.toFile());
+        End end = new End(worldDir);
 
         assertTrue(end.getEnderDragonFight().isPresent());
         assertTrue(end.getEnderDragonFight().get().isDragonKilled());
@@ -58,7 +58,7 @@ class EndTest {
         Files.createDirectories(fightDir);
         Path fightFile = Files.writeString(fightDir.resolve("ender_dragon_fight.dat"), "not nbt");
 
-        FailedToLoadWorldException e = assertThrows(FailedToLoadWorldException.class, () -> new End(worldDir.toFile()));
+        FailedToLoadWorldException e = assertThrows(FailedToLoadWorldException.class, () -> new End(worldDir));
         assertEquals(fightFile, e.getPath());
         assertInstanceOf(IOException.class, e.getCause());
     }

@@ -4,6 +4,8 @@ import com.dervarex.minified.utils.nbt.Parser;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 
 import com.dervarex.minified.worlds.dimension.region.RegionCategory;
@@ -26,21 +28,30 @@ public final class End extends Dimension {
      * @param worldFolder the world's folder
      * @throws FailedToLoadWorldException if the ender dragon fight can't be read
      */
-    public End(File worldFolder) {
+    @API(status = API.Status.EXPERIMENTAL)
+    public End(Path worldFolder) {
         super(worldFolder, DimensionType.End);
 
-        File fightFile = new File(
-                new File(dimensionFolder(RegionCategory.DATA), "minecraft"),
-                "ender_dragon_fight.dat"
-        );
+        Path fightFile = dimensionFolder(RegionCategory.DATA).resolve("minecraft").resolve("ender_dragon_fight.dat");
 
         try {
-            this.enderDragonFight = fightFile.exists()
-                    ? EnderDragonFight.fromNbt(Parser.readFile(fightFile))
+            this.enderDragonFight = Files.exists(fightFile)
+                    ? EnderDragonFight.fromNbt(Parser.readFile(fightFile.toFile()))
                     : null;
         } catch (IOException e) {
-            throw new FailedToLoadWorldException("Failed to read " + fightFile, fightFile.toPath(), e);
+            throw new FailedToLoadWorldException("Failed to read " + fightFile, fightFile, e);
         }
+    }
+
+    /**
+     * Opens the End and reads its ender dragon fight
+     * @param worldFolder the world's folder
+     * @throws FailedToLoadWorldException if the ender dragon fight can't be read
+     * @deprecated use {@link #End(Path)}
+     */
+    @Deprecated(forRemoval = true)
+    public End(File worldFolder) {
+        this(worldFolder.toPath());
     }
 
     /** {@return the ender dragon fight} */

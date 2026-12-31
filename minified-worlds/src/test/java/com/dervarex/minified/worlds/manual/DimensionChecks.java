@@ -7,7 +7,6 @@ import com.dervarex.minified.worlds.dimension.Overworld;
 import com.dervarex.minified.worlds.dimension.data.EnderDragonFight;
 import com.dervarex.minified.worlds.manual.NbtChecks.Codec;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,7 +37,7 @@ final class DimensionChecks {
         enderDragonFight();
     }
 
-    private void dimension(String name, String folderName, Function<File, Dimension> open) throws IOException {
+    private void dimension(String name, String folderName, Function<Path, Dimension> open) throws IOException {
         report.section(name);
         Path relativeFolder = DIMENSIONS.resolve(folderName);
         Path folder = world.resolve(relativeFolder);
@@ -53,7 +52,7 @@ final class DimensionChecks {
         report.log("entities: " + folderSummary(folder.resolve("entities")));
         report.log("poi: " + folderSummary(folder.resolve("poi")));
 
-        Dimension dimension = report.load("open", () -> open.apply(world.toFile()));
+        Dimension dimension = report.load("open", () -> open.apply(world));
         if (dimension == null) return;
         ChunkScan scan = report.load("scan chunks", () -> ChunkScan.of(dimension, folder.resolve("region")));
         report.check("close", () -> {
@@ -107,7 +106,7 @@ final class DimensionChecks {
 
     private void enderDragonFight() {
         report.section("EnderDragonFight");
-        End end = report.load("open End", () -> new End(world.toFile()));
+        End end = report.load("open End", () -> new End(world));
         if (end == null) return;
 
         end.getEnderDragonFight().ifPresentOrElse(fight -> {

@@ -11,7 +11,6 @@ import com.dervarex.minified.worlds.entity.LivingEntity;
 import com.dervarex.minified.worlds.manual.ChunkScan.ChunkPos;
 import com.dervarex.minified.worlds.poi.PoiData;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,9 +37,9 @@ final class ChunkWriteChecks {
     private final Report report;
     private final ScratchWorld scratch;
     private final Path dimensionFolder;
-    private final Function<File, Dimension> open;
+    private final Function<Path, Dimension> open;
 
-    ChunkWriteChecks(Report report, ScratchWorld scratch, Path dimensionFolder, Function<File, Dimension> open) {
+    ChunkWriteChecks(Report report, ScratchWorld scratch, Path dimensionFolder, Function<Path, Dimension> open) {
         this.report = report;
         this.scratch = scratch;
         this.dimensionFolder = dimensionFolder;
@@ -270,7 +269,7 @@ final class ChunkWriteChecks {
     }
 
     private <T> T withDimension(DimensionAction<T> action) throws IOException {
-        Dimension dimension = open.apply(scratch.root().toFile());
+        Dimension dimension = open.apply(scratch.root());
         try {
             return action.apply(dimension);
         } finally {
