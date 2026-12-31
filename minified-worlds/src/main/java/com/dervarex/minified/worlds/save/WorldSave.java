@@ -73,7 +73,7 @@ public class WorldSave {
     /** The players that have a .dat file */
     @Getter
     private final List<Player> players;
-    /** The session.lock we hold */
+    /** The world's session.lock, tells you if the world is open right now */
     @Getter
     private final SessionLock lock;
 
@@ -115,7 +115,7 @@ public class WorldSave {
             this.worldClocks = load(dataDirectory.resolve("world_clocks.dat"), WorldClocks::fromNbt, WorldClocks::toNbt);
             this.worldGenSettings = load(dataDirectory.resolve("world_gen_settings.dat"), WorldGenSettings::fromNbt, WorldGenSettings::toNbt);
             this.players = readPlayers(worldDirectory);
-            this.lock = new SessionLock(worldDirectory.resolve("session.lock"));
+            this.lock = new SessionLock(worldDirectory);
         } catch (IOException e) {
             throw new FailedToLoadWorldException("Failed to load the world in " + worldDirectory, worldDirectory, e);
         }
