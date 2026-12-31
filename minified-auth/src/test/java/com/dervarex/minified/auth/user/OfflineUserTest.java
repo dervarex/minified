@@ -10,13 +10,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class OfflineUserTest {
 
     @Test
-    void constructor_setsUsername() {
+    void keepsTheUsername() {
         OfflineUser user = new OfflineUser("Notch");
         assertEquals("Notch", user.username());
     }
 
     @Test
-    void constructor_generatesOfflineUuid() {
+    void getsTheUuidOfflineServersExpect() {
         OfflineUser user = new OfflineUser("Notch");
 
         UUID expected = UUID.nameUUIDFromBytes(
@@ -27,16 +27,7 @@ class OfflineUserTest {
     }
 
     @Test
-    void constructor_sameUsername_sameUuid() {
-        OfflineUser a = new OfflineUser("Notch");
-        OfflineUser b = new OfflineUser("Notch");
-
-        assertEquals(a.getMinecraftUUID().getDashed(),
-                b.getMinecraftUUID().getDashed());
-    }
-
-    @Test
-    void constructor_differentUsername_differentUuid() {
+    void differentUsernamesHaveDifferentUuids() {
         OfflineUser a = new OfflineUser("Notch");
         OfflineUser b = new OfflineUser("Herobrine");
 
@@ -45,43 +36,43 @@ class OfflineUserTest {
     }
 
     @Test
-    void equals_sameInstance_returnsTrue() {
+    void isEqualToItself() {
         OfflineUser user = new OfflineUser("Notch");
         assertTrue(user.equals(user));
     }
 
     @Test
-    void equals_sameUsername_returnsTrue() {
+    void usersWithTheSameUsernameAreEqual() {
         OfflineUser a = new OfflineUser("Notch");
         OfflineUser b = new OfflineUser("Notch");
         assertEquals(a, b);
     }
 
     @Test
-    void equals_differentUsername_returnsFalse() {
+    void usersWithDifferentUsernamesAreNotEqual() {
         OfflineUser a = new OfflineUser("Notch");
         OfflineUser b = new OfflineUser("Herobrine");
         assertNotEquals(a, b);
     }
 
     @Test
-    void equals_null_returnsFalse() {
+    void isNotEqualToNull() {
         assertNotEquals(null, new OfflineUser("Notch"));
     }
 
     @Test
-    void equals_differentType_returnsFalse() {
+    void isNotEqualToOtherTypes() {
         assertNotEquals("Notch", new OfflineUser("Notch"));
     }
 
     @Test
-    void hashCode_sameUsername_equal() {
+    void equalUsersHaveTheSameHashCode() {
         assertEquals(new OfflineUser("Notch").hashCode(),
                 new OfflineUser("Notch").hashCode());
     }
 
     @Test
-    void toString_containsUsernameAndUuid() {
+    void toStringContainsTheUsernameAndUuid() {
         String s = new OfflineUser("Notch").toString();
         assertTrue(s.contains("Notch"));
         assertTrue(s.contains("uuid="));

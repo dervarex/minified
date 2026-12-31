@@ -23,12 +23,12 @@ class VersionDependencyTest {
     }
 
     @Test
-    void unknownTypes_becomeUnknown() {
+    void unknownTypesBecomeUnknown() {
         assertEquals(DependencyType.UNKNOWN, dependency("{\"dependency_type\":\"something_new\"}").getDependencyType());
     }
 
     @Test
-    void missingFields_areNull() {
+    void missingFieldsAreNull() {
         VersionDependency dependency = dependency("{}");
         assertNull(dependency.getVersionId());
         assertNull(dependency.getDependencyType());

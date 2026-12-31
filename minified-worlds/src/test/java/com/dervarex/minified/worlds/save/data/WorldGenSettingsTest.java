@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WorldGenSettingsTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsUseDefaults() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("DataVersion", 1);
 
@@ -22,7 +22,7 @@ class WorldGenSettingsTest {
     }
 
     @Test
-    void testSaveAndLoadBiomeSource() {
+    void biomeSourcesSurviveSavingAndLoading() {
         WorldGenSettings.BiomeSource biomeSource = new WorldGenSettings.BiomeSource();
         biomeSource.setType("minecraft:multi_noise");
         biomeSource.setPreset("minecraft:overworld");
@@ -34,7 +34,7 @@ class WorldGenSettingsTest {
     }
 
     @Test
-    void testSaveAndLoadGenerator() {
+    void generatorsSurviveSavingAndLoading() {
         WorldGenSettings.BiomeSource biomeSource = new WorldGenSettings.BiomeSource();
         biomeSource.setType("minecraft:multi_noise");
 
@@ -51,7 +51,7 @@ class WorldGenSettingsTest {
     }
 
     @Test
-    void testLoadGeneratorWithoutBiomeSource() {
+    void missingBiomeSourceStaysMissing() {
         NbtCompound nbt = new NbtCompound();
         nbt.setString("type", "minecraft:flat");
 
@@ -62,7 +62,7 @@ class WorldGenSettingsTest {
     }
 
     @Test
-    void testSaveAndLoadDimension() {
+    void dimensionsSurviveSavingAndLoading() {
         WorldGenSettings.Generator generator = new WorldGenSettings.Generator();
         generator.setType("minecraft:noise");
 
@@ -77,7 +77,7 @@ class WorldGenSettingsTest {
     }
 
     @Test
-    void testSaveAndLoadWorldGenSettings() {
+    void survivesSavingAndLoading() {
         WorldGenSettings original = new WorldGenSettings();
         original.setDataVersion(3953);
         original.setSeed(42L);
@@ -99,7 +99,7 @@ class WorldGenSettingsTest {
     }
 
     @Test
-    void testSaveTwiceMatches() {
+    void savingAgainWritesTheSame() {
         WorldGenSettings original = new WorldGenSettings();
         original.setSeed(1L);
         NbtCompound first = original.toNbt();

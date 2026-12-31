@@ -22,7 +22,7 @@ class SessionMigrationTest {
     private final EventBus eventBus = EventBus.global();
 
     @Test
-    void migrate_withoutMasterKey_doesNothing() throws Exception {
+    void doesNothingWithoutAMasterKey() throws Exception {
         SessionMigration.Result result = SessionMigration.migrate(baseDir, eventBus);
 
         assertTrue(result.migrated().isEmpty());
@@ -31,7 +31,7 @@ class SessionMigrationTest {
     }
 
     @Test
-    void migrate_rewritesLegacySessionsAndKeepsCurrentOnes() throws Exception {
+    void rewritesLegacySessionsAndKeepsCurrentOnes() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(baseDir.resolve("master.key"), eventBus);
         Path sessionsDir = Files.createDirectories(baseDir.resolve("sessions"));
 

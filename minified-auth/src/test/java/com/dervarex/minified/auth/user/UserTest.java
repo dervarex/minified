@@ -25,7 +25,7 @@ class UserTest {
     }
 
     @Test
-    void getters_returnConstructorValues() {
+    void keepsWhatItWasCreatedWith() {
         User user = createUser(UUID_A, "Notch", "token123");
 
         assertEquals("Notch", user.username());
@@ -35,7 +35,7 @@ class UserTest {
     }
 
     @Test
-    void getMinecraftUUID_containsDashedAndUndashed() {
+    void hasADashedAndAnUndashedUuid() {
         User user = createUser(UUID_A, "Notch", "token123");
 
         assertEquals(UUID_A, user.getMinecraftUUID().getDashed());
@@ -44,65 +44,65 @@ class UserTest {
     }
 
     @Test
-    void equals_sameInstance_returnsTrue() {
+    void isEqualToItself() {
         User user = createUser(UUID_A, "Notch", "token123");
         assertTrue(user.equals(user));
     }
 
     @Test
-    void equals_allFieldsEqual_returnsTrue() {
+    void usersWithTheSameFieldsAreEqual() {
         User a = createUser(UUID_A, "Notch", "token123");
         User b = createUser(UUID_A, "Notch", "token123");
         assertEquals(a, b);
     }
 
     @Test
-    void equals_differentUuid_returnsFalse() {
+    void usersWithDifferentUuidsAreNotEqual() {
         User a = createUser(UUID_A, "Notch", "token123");
         User b = createUser(UUID_B, "Notch", "token123");
         assertNotEquals(a, b);
     }
 
     @Test
-    void equals_differentUsername_returnsFalse() {
+    void usersWithDifferentUsernamesAreNotEqual() {
         User a = createUser(UUID_A, "Notch", "token123");
         User b = createUser(UUID_A, "Herobrine", "token123");
         assertNotEquals(a, b);
     }
 
     @Test
-    void equals_differentAccessToken_returnsFalse() {
+    void usersWithDifferentAccessTokensAreNotEqual() {
         User a = createUser(UUID_A, "Notch", "token123");
         User b = createUser(UUID_A, "Notch", "token456");
         assertNotEquals(a, b);
     }
 
     @Test
-    void equals_differentSerializedSession_returnsFalse() {
+    void usersWithDifferentSessionsAreNotEqual() {
         User a = new User(UUID_A, "Notch", "token123", session("x"));
         User b = new User(UUID_A, "Notch", "token123", session("y"));
         assertNotEquals(a, b);
     }
 
     @Test
-    void equals_null_returnsFalse() {
+    void isNotEqualToNull() {
         assertNotEquals(null, createUser(UUID_A, "Notch", "token123"));
     }
 
     @Test
-    void equals_differentType_returnsFalse() {
+    void isNotEqualToOtherTypes() {
         assertNotEquals("Notch", createUser(UUID_A, "Notch", "token123"));
     }
 
     @Test
-    void hashCode_equalObjects_sameHashCode() {
+    void equalUsersHaveTheSameHashCode() {
         User a = createUser(UUID_A, "Notch", "token123");
         User b = createUser(UUID_A, "Notch", "token123");
         assertEquals(a.hashCode(), b.hashCode());
     }
 
     @Test
-    void toString_masksTokenAndSession() {
+    void toStringHidesTheTokenAndSession() {
         String s = createUser(UUID_A, "Notch", "token123").toString();
         assertTrue(s.contains("Notch"));
         assertFalse(s.contains("token123"));

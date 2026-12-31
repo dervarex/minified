@@ -28,7 +28,7 @@ class EnderDragonFightTest {
     }
 
     @Test
-    void testLoadBasicData() {
+    void readsTheDataVersionAndFlags() {
         EnderDragonFight fight = EnderDragonFight.fromNbt(createMinimalNbt(new NbtList((byte) 3)));
 
         assertEquals(3953, fight.getDataVersion());
@@ -38,7 +38,7 @@ class EnderDragonFightTest {
     }
 
     @Test
-    void testLoadArrays() {
+    void readsTheDragonUuidAndExitPortal() {
         EnderDragonFight fight = EnderDragonFight.fromNbt(createMinimalNbt(new NbtList((byte) 3)));
 
         assertArrayEquals(new int[]{1, 2, 3, 4}, fight.getDragonUUID());
@@ -46,7 +46,7 @@ class EnderDragonFightTest {
     }
 
     @Test
-    void fromNbtParsesNonEmptyGateways() {
+    void readsGateways() {
         NbtList gateways = new NbtList((byte) 3);
         gateways.add(new NbtInt(1));
         gateways.add(new NbtInt(2));
@@ -57,7 +57,7 @@ class EnderDragonFightTest {
     }
 
     @Test
-    void toNbtWritesAllFields() {
+    void writesWhatWasSet() {
         EnderDragonFight fight = new EnderDragonFight();
         fight.setDataVersion(3953);
         fight.setDragonUUID(new int[]{1, 2, 3, 4});

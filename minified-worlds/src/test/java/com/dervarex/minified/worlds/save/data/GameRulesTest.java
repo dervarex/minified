@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class GameRulesTest {
 
     @Test
-    void testLoadBooleanAndIntegerRules() {
+    void readsBooleanAndIntegerRules() {
         NbtCompound data = new NbtCompound();
         data.setByte("doDaylightCycle", (byte) 1);
         data.setInt("randomTickSpeed", 3);
@@ -24,7 +24,7 @@ class GameRulesTest {
     }
 
     @Test
-    void testLoadEmptyRules() {
+    void missingDataMeansNoRules() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("DataVersion", 1);
 
@@ -35,7 +35,7 @@ class GameRulesTest {
     }
 
     @Test
-    void testAddAndRemoveRules() {
+    void rulesCanBeAddedAndRemoved() {
         GameRules rules = new GameRules();
         rules.putBooleanGamerule("keepInventory", true);
         rules.putIntegerGamerule("randomTickSpeed", 5);
@@ -51,7 +51,7 @@ class GameRulesTest {
     }
 
     @Test
-    void testSaveAndLoadGameRules() {
+    void survivesSavingAndLoading() {
         GameRules original = new GameRules();
         original.setDataVersion(3953);
         original.putBooleanGamerule("doFireTick", false);

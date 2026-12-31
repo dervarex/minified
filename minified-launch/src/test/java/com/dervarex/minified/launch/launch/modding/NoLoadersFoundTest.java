@@ -15,45 +15,45 @@ class NoLoadersFoundTest {
     private static final String UNKNOWN_MINECRAFT = "1.99";
 
     @Test
-    void forgeLatest() {
+    void unknownMinecraftVersionsHaveNoLatestForge() {
         NoLoadersFoundException e = assertThrows(NoLoadersFoundException.class,
                 () -> new ForgeVersionFetcher().getLatest(UNKNOWN_MINECRAFT));
         assertEquals("FORGE", e.getLoader());
     }
 
     @Test
-    void forgeRecommended() {
+    void unknownMinecraftVersionsHaveNoRecommendedForge() {
         assertThrows(NoLoadersFoundException.class, () -> new ForgeVersionFetcher().getRecommended(UNKNOWN_MINECRAFT));
     }
 
     @Test
-    void fabricLatest() {
+    void unknownMinecraftVersionsHaveNoLatestFabric() {
         NoLoadersFoundException e = assertThrows(NoLoadersFoundException.class,
                 () -> FabricLoaderFetcher.getLatestLoaderVersion(UNKNOWN_MINECRAFT));
         assertEquals("FABRIC", e.getLoader());
     }
 
     @Test
-    void fabricProfile() {
+    void unknownMinecraftVersionsHaveNoFabricProfile() {
         NoLoadersFoundException e = assertThrows(NoLoadersFoundException.class,
                 () -> FabricLoaderFetcher.getProfileJson(UNKNOWN_MINECRAFT, FabricLoaderFetcher.getLatestLoaderVersion()));
         assertEquals("FABRIC", e.getLoader());
     }
 
     @Test
-    void quiltLatest() {
+    void unknownMinecraftVersionsHaveNoLatestQuilt() {
         NoLoadersFoundException e = assertThrows(NoLoadersFoundException.class,
                 () -> QuiltLoaderFetcher.getLatestLoaderVersion(UNKNOWN_MINECRAFT));
         assertEquals("QUILT", e.getLoader());
     }
 
     @Test
-    void quiltProfile() {
+    void unknownMinecraftVersionsHaveNoQuiltProfile() {
         assertThrows(NoLoadersFoundException.class, () -> QuiltLoaderFetcher.getProfileJson(UNKNOWN_MINECRAFT, "0.28.0"));
     }
 
     @Test
-    void neoforgeLatest() {
+    void unknownMinecraftVersionsHaveNoLatestNeoforge() {
         NoLoadersFoundException e = assertThrows(NoLoadersFoundException.class,
                 () -> new NeoVersionFetcher().getLatest(UNKNOWN_MINECRAFT));
         assertEquals("NEOFORGE", e.getLoader());

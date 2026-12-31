@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SearchResultTest {
 
     @Test
-    void constructor_setsFields() {
+    void keepsTheHitsAndPaging() {
         SearchResult<String> result = new SearchResult<>(List.of("a", "b"), 10, 20, 100);
         assertEquals(List.of("a", "b"), result.getHits());
         assertEquals(10, result.getOffset());
@@ -19,7 +19,7 @@ class SearchResultTest {
     }
 
     @Test
-    void hits_cantBeChanged() {
+    void hitsCantBeChanged() {
         List<String> hits = new ArrayList<>(List.of("a"));
         SearchResult<String> result = new SearchResult<>(hits, 0, 0, 1);
         hits.add("b");
@@ -28,17 +28,17 @@ class SearchResultTest {
     }
 
     @Test
-    void isEmpty_returnsTrue_whenHitsEmpty() {
+    void isEmptyWithoutHits() {
         assertTrue(new SearchResult<String>(List.of(), 0, 0, 0).isEmpty());
     }
 
     @Test
-    void isEmpty_returnsFalse_whenHitsPresent() {
+    void isNotEmptyWithHits() {
         assertFalse(new SearchResult<>(List.of("a"), 0, 0, 1).isEmpty());
     }
 
     @Test
-    void toString_includesFields() {
+    void toStringContainsThePaging() {
         String text = new SearchResult<>(List.of("a"), 1, 2, 3).toString();
         assertTrue(text.contains("offset=1"));
         assertTrue(text.contains("limit=2"));

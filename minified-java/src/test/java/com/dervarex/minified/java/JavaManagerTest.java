@@ -8,7 +8,6 @@ import com.dervarex.minified.utils.json.JsonValue;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
@@ -57,8 +56,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("init stores the base directory as an absolute path")
-    void init_storesBaseDirectoryAsAbsolutePath() {
+    void theBaseDirectoryBecomesAbsolute() {
         Path relative = Path.of("some", "relative", "dir");
         JavaManager.init(relative);
 
@@ -67,14 +65,12 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("init rejects a null base directory")
-    void init_rejectsNullBaseDirectory() {
+    void refusesANullBaseDirectory() {
         assertThrows(NullPointerException.class, () -> JavaManager.init(null));
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion reads the major version from valid JSON")
-    void getRequiredJavaVersion_readsMajorVersionFromValidJson() {
+    void readsTheRequiredVersionFromAVersionJson() {
         String json = """
                 {
                   "id": "1.21.4",
@@ -89,8 +85,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion returns -1 when javaVersion is missing")
-    void getRequiredJavaVersion_returnsMinusOneWhenJavaVersionMissing() {
+    void requiredVersionIsMinusOneWhenTheJsonHasNone() {
         String json = """
                 {
                   "id": "1.12.2"
@@ -101,22 +96,19 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion returns -1 for null input")
-    void getRequiredJavaVersion_returnsMinusOneForNullInput() {
+    void requiredVersionIsMinusOneForNull() {
         assertEquals(-1, JavaManager.getRequiredJavaVersion((JsonFile) null));
         assertEquals(-1, JavaManager.getRequiredJavaVersion((JsonValue) null));
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion returns -1 for non-object JSON")
-    void getRequiredJavaVersion_returnsMinusOneForNonObjectJson() {
+    void requiredVersionIsMinusOneWhenTheJsonIsNoObject() {
         JsonValue array = new JsonFile("[1, 2, 3]").getRoot();
         assertEquals(-1, JavaManager.getRequiredJavaVersion(array));
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion reads the version from a file path")
-    void getRequiredJavaVersion_readsVersionFromFilePath() throws IOException {
+    void readsTheRequiredVersionFromAFile() throws IOException {
         Path jsonPath = tempDir.resolve("1.21.4.json");
         Files.writeString(jsonPath, """
                 {
@@ -128,15 +120,13 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion returns -1 for a missing file path")
-    void getRequiredJavaVersion_returnsMinusOneForMissingFilePath() throws IOException {
+    void requiredVersionIsMinusOneWhenTheFileIsMissing() throws IOException {
         Path missing = tempDir.resolve("does-not-exist.json");
         assertEquals(-1, JavaManager.getRequiredJavaVersion(missing));
     }
 
     @Test
-    @DisplayName("currentRuntime describes the running JVM")
-    void currentRuntime_describesRunningJvm() {
+    void currentRuntimeDescribesTheRunningJvm() {
         JavaInstallation current = JavaManager.currentRuntime();
 
         assertNotNull(current);
@@ -148,8 +138,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("ensureJavaVersion returns the current JVM when it is sufficient")
-    void ensureJavaVersion_returnsCurrentJvmWhenSufficient() throws Exception {
+    void usesTheCurrentJvmWhenItIsNewEnough() throws Exception {
         int currentMajor = JavaPlatform.majorVersion();
 
         JavaInstallation result = JavaManager.ensureJavaVersion(currentMajor);
@@ -159,15 +148,13 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("ensureJavaVersion returns the current JVM for an invalid version")
-    void ensureJavaVersion_returnsCurrentJvmForInvalidVersion() throws Exception {
+    void usesTheCurrentJvmForInvalidVersions() throws Exception {
         JavaInstallation result = JavaManager.ensureJavaVersion(-1);
         assertEquals(JavaPlatform.majorVersion(), result.majorVersion());
     }
 
     @Test
-    @DisplayName("ensureExactJavaVersion returns the current JVM when the version matches exactly")
-    void ensureExactJavaVersion_returnsCurrentJvmWhenMatching() throws Exception {
+    void usesTheCurrentJvmWhenItMatchesExactly() throws Exception {
         int currentMajor = JavaPlatform.majorVersion();
 
         JavaInstallation result = JavaManager.ensureExactJavaVersion(currentMajor);
@@ -177,15 +164,13 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("ensureExactJavaVersion returns the current JVM for an invalid version")
-    void ensureExactJavaVersion_returnsCurrentJvmForInvalidVersion() throws Exception {
+    void usesTheCurrentJvmForInvalidExactVersions() throws Exception {
         JavaInstallation result = JavaManager.ensureExactJavaVersion(-1);
         assertEquals(JavaPlatform.majorVersion(), result.majorVersion());
     }
 
     @Test
-    @DisplayName("ensureJavaExecutable returns the current JVM executable when sufficient")
-    void ensureJavaExecutable_returnsCurrentJvmExecutableWhenSufficient() throws Exception {
+    void usesTheCurrentExecutableWhenItIsNewEnough() throws Exception {
         int currentMajor = JavaPlatform.majorVersion();
         Path executable = JavaManager.ensureJavaExecutable(currentMajor);
 
@@ -195,15 +180,13 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("getVersionJsonUrl returns null for an unknown Minecraft version")
-    void getVersionJsonUrl_returnsNullForUnknownMinecraftVersion() throws Exception {
+    void unknownMinecraftVersionsHaveNoVersionJson() throws Exception {
         String url = JavaManager.getVersionJsonUrl("definitely-not-a-real-mc-version-xyz-123");
         assertNull(url);
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion uses the cached version JSON when present")
-    void getRequiredJavaVersion_usesCachedVersionJsonWhenPresent() throws Exception {
+    void readsTheRequiredVersionFromTheCache() throws Exception {
         Path cacheDir = JavaManager.getBaseDir().resolve("cache").resolve("versions");
         Files.createDirectories(cacheDir);
 
@@ -220,15 +203,13 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("getRequiredJavaVersion fetches and caches unknown versions")
-    void getRequiredJavaVersion_fetchesAndCaches() throws Exception {
+    void fetchesAndCachesUnknownVersions() throws Exception {
         assertEquals(8, JavaManager.getRequiredJavaVersion("1.16.5"));
         assertTrue(Files.exists(tempDir.resolve("cache/versions/1.16.5.json")));
     }
 
     @Test
-    @DisplayName("a managed runtime gets downloaded once, unpacked and reused")
-    void managedRuntime_installsFromTarGzAndIsReused() throws Exception {
+    void runtimesAreDownloadedOnceAndReused() throws Exception {
         byte[] archive = tarGz(Map.of("jdk-99+1-jre/bin/" + javaName(), "#!/bin/sh", "jdk-99+1-jre/release", "JAVA_VERSION=99"));
         offerRuntime(99, "jre.tar.gz", archive, sha256(archive));
         List<JavaArchiveDownloadEvent> downloadEvents = new ArrayList<>();
@@ -251,8 +232,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("everything executable in the archive stays executable")
-    void managedRuntime_keepsExecutableBits() throws Exception {
+    void executableFilesInTheArchiveStayExecutable() throws Exception {
         assumeTrue(!platformOs().equals("windows"), "no exec bits on windows");
         byte[] archive = tarGz(Map.of("jdk-95+1-jre/bin/java", "#!/bin/sh", "jdk-95+1-jre/lib/jspawnhelper", "#!/bin/sh"));
         offerRuntime(95, "jre.tar.gz", archive, sha256(archive));
@@ -263,8 +243,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("windows runtimes come as zip")
-    void managedRuntime_installsFromZip() throws Exception {
+    void installsWindowsRuntimesFromAZip() throws Exception {
         byte[] archive = zip(Map.of("jdk-98+1-jre/bin/" + javaName(), "#!/bin/sh"));
         offerRuntime(98, "jre.zip", archive, sha256(archive));
 
@@ -272,8 +251,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("a runtime with the wrong checksum is not installed")
-    void managedRuntime_rejectsWrongChecksum() throws Exception {
+    void runtimesWithTheWrongChecksumAreNotInstalled() throws Exception {
         byte[] archive = tarGz(Map.of("jdk-97+1-jre/bin/" + javaName(), "#!/bin/sh"));
         offerRuntime(97, "jre.tar.gz", archive, sha256("something else".getBytes(StandardCharsets.UTF_8)));
 
@@ -284,8 +262,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("archives can't write outside of the runtime folder")
-    void managedRuntime_blocksPathTraversal() throws Exception {
+    void archivesCantWriteOutsideTheRuntimeFolder() throws Exception {
         byte[] archive = tarGz(Map.of("../../../../escaped", "gotcha"));
         offerRuntime(96, "jre.tar.gz", archive, sha256(archive));
 
@@ -294,8 +271,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("symlinks in tar archives are kept")
-    void managedRuntime_keepsSymlinks() throws Exception {
+    void symlinksInTarArchivesAreKept() throws Exception {
         assumeTrue(!platformOs().equals("windows"), "symlinks need extra rights on windows");
         byte[] archive = new Tar()
                 .file("jdk-94+1-jre/Contents/Home/bin/java", "#!/bin/sh")
@@ -313,8 +289,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("hard links in tar archives become copies")
-    void managedRuntime_copiesHardLinks() throws Exception {
+    void hardLinksInTarArchivesBecomeCopies() throws Exception {
         byte[] archive = new Tar()
                 .file("jdk-93+1-jre/bin/" + javaName(), "#!/bin/sh")
                 .file("jdk-93+1-jre/lib/a", "same")
@@ -328,8 +303,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("names longer than 100 characters are read from GNU and pax headers")
-    void managedRuntime_readsLongNames() throws Exception {
+    void readsLongNamesFromGnuAndPaxHeaders() throws Exception {
         String longFolder = "jdk-92+1-jre/legal/" + "a".repeat(120);
         byte[] archive = new Tar()
                 .file("jdk-92+1-jre/bin/" + javaName(), "#!/bin/sh")
@@ -346,8 +320,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("symlinks can't point outside of the runtime folder")
-    void managedRuntime_blocksEscapingSymlinks() throws Exception {
+    void symlinksCantPointOutsideTheRuntimeFolder() throws Exception {
         assumeTrue(!platformOs().equals("windows"), "symlinks need extra rights on windows");
         List<Tar> archives = List.of(
                 new Tar().symlink("jdk-91+1-jre/escape", "../../../.."),
@@ -374,8 +347,7 @@ class JavaManagerTest {
     }
 
     @Test
-    @DisplayName("Java 8 can be installed for old Minecraft versions")
-    void ensureExactJavaVersion_installsARealJava8() throws Exception {
+    void installsARealJava8() throws Exception {
         assumeTrue(JavaPlatform.majorVersion() != 8, "this JVM already is Java 8");
 
         JavaInstallation java8 = JavaManager.ensureExactJavaVersion(8);

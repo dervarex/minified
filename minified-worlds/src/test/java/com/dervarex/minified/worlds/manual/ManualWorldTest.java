@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class ManualWorldTest {
 
     @Test
-    void testWorld() throws IOException {
+    void aRealWorldPassesAllChecks() throws IOException {
         String folder = System.getProperty("world.folder");
         assumeTrue(folder != null && !folder.isBlank(), "Please provide a path using -Dworld.folder=/path/to/world");
         Path world = Path.of(folder).toAbsolutePath();

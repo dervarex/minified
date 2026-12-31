@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ScoreboardTest {
 
     @Test
-    void testSaveAndLoadObjective() {
+    void objectivesSurviveSavingAndLoading() {
         Scoreboard.Objective objective = new Scoreboard.Objective();
         objective.setName("kills");
         objective.setDisplayName("Kills");
@@ -24,7 +24,7 @@ class ScoreboardTest {
     }
 
     @Test
-    void testLoadObjectiveWithoutRenderType() {
+    void missingRenderTypeStaysMissing() {
         NbtCompound nbt = new NbtCompound();
         nbt.setString("Name", "kills");
         nbt.setString("DisplayName", "Kills");
@@ -37,7 +37,7 @@ class ScoreboardTest {
     }
 
     @Test
-    void testSaveAndLoadPlayerScore() {
+    void playerScoresSurviveSavingAndLoading() {
         Scoreboard.PlayerScore score = new Scoreboard.PlayerScore();
         score.setName("Steve");
         score.setObjective("kills");
@@ -53,7 +53,7 @@ class ScoreboardTest {
     }
 
     @Test
-    void testAddAndRemoveObjectiveAndScore() {
+    void objectivesAndScoresCanBeAddedAndRemoved() {
         Scoreboard scoreboard = new Scoreboard();
         Scoreboard.Objective objective = new Scoreboard.Objective();
         Scoreboard.PlayerScore score = new Scoreboard.PlayerScore();
@@ -81,7 +81,7 @@ class ScoreboardTest {
     }
 
     @Test
-    void testAddAndRemoveDisplaySlot() {
+    void displaySlotsCanBeAddedAndRemoved() {
         Scoreboard scoreboard = new Scoreboard();
         scoreboard.putDisplaySlot("sidebar", "kills");
         assertEquals("kills", scoreboard.getDisplaySlots().get("sidebar"));
@@ -91,7 +91,7 @@ class ScoreboardTest {
     }
 
     @Test
-    void testLoadDisplaySlots() {
+    void readsDisplaySlots() {
         NbtCompound slots = new NbtCompound();
         slots.setString("sidebar", "kills");
         NbtCompound data = new NbtCompound();
@@ -106,7 +106,7 @@ class ScoreboardTest {
     }
 
     @Test
-    void testSaveAndLoadScoreboard() {
+    void survivesSavingAndLoading() {
         Scoreboard original = new Scoreboard();
         original.setDataVersion(3953);
         Scoreboard.Objective objective = new Scoreboard.Objective();

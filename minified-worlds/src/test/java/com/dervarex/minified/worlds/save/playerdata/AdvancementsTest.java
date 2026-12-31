@@ -8,14 +8,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class AdvancementsTest {
 
     @Test
-    void testLoadEmptyData() {
+    void emptyJsonMeansNoAdvancements() {
         Advancements result = Advancements.fromJson(new JsonObject());
         assertEquals(0, result.getDataVersion());
         assertTrue(result.getAdvancements().isEmpty());
     }
 
     @Test
-    void testLoadSkipsInvalidData() {
+    void skipsEntriesThatAreNoAdvancement() {
         JsonObject json = new JsonObject();
         json.put("DataVersion", 3953);
         json.put("minecraft:story/root", new JsonObject());
@@ -29,7 +29,7 @@ class AdvancementsTest {
     }
 
     @Test
-    void testSaveAndLoadAdvancement() {
+    void singleAdvancementsSurviveSavingAndLoading() {
         Advancements.Advancement advancement = new Advancements.Advancement();
         advancement.setDone(true);
         advancement.getCriteria().put("obtained_dirt", "2024-01-01T00:00:00Z");
@@ -42,7 +42,7 @@ class AdvancementsTest {
     }
 
     @Test
-    void testSaveAndLoadAdvancements() {
+    void survivesSavingAndLoading() {
         Advancements original = new Advancements();
         original.setDataVersion(3953);
         Advancements.Advancement advancement = new Advancements.Advancement();

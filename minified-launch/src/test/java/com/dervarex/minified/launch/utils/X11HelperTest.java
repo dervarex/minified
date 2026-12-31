@@ -29,7 +29,7 @@ class X11HelperTest {
     final GlobalListeners listeners = new GlobalListeners();
 
     @Test
-    void resolveDisplayPrefersLowestAvailableX11Socket() throws Exception {
+    void prefersTheLowestX11Socket() throws Exception {
         Files.createFile(tempDir.resolve("X12"));
         Files.createFile(tempDir.resolve("X2"));
         Files.createFile(tempDir.resolve("X7"));
@@ -38,7 +38,7 @@ class X11HelperTest {
     }
 
     @Test
-    void resolveDisplayIgnoresNonSocketEntries() throws Exception {
+    void ignoresFilesThatAreNoX11Socket() throws Exception {
         Files.createFile(tempDir.resolve("README"));
         Files.createFile(tempDir.resolve("Xbroken"));
         Files.createFile(tempDir.resolve("X3"));
@@ -47,13 +47,13 @@ class X11HelperTest {
     }
 
     @Test
-    void resolveDisplayReturnsNullWhenDirectoryIsMissingOrEmpty() {
+    void noSocketsMeanNoDisplay() {
         assertNull(X11Helper.resolveDisplay(tempDir.resolve("does-not-exist")));
         assertNull(X11Helper.resolveDisplay(tempDir));
     }
 
     @Test
-    void substituteVariablesReplacesEveryPlaceholder() {
+    void replacesEveryKnownVariable() {
         Map<String, String> variables = new HashMap<>();
         variables.put("natives_directory", "/natives");
         variables.put("launcher_name", null);
@@ -69,7 +69,7 @@ class X11HelperTest {
 
     @Test
     @EnabledOnOs(OS.LINUX)
-    void configureGraphicsEnvironmentDoesNotOverrideExistingDisplay() throws Exception {
+    void keepsAnExistingDisplay() throws Exception {
         Files.createFile(tempDir.resolve("X1"));
 
         ProcessBuilder processBuilder = new ProcessBuilder("java");
@@ -86,7 +86,7 @@ class X11HelperTest {
 
     @Test
     @EnabledOnOs(OS.LINUX)
-    void configureGraphicsEnvironmentPromotesWaylandSessionToX11WhenSocketExists() throws Exception {
+    void switchesWaylandToX11WhenASocketExists() throws Exception {
         Files.createFile(tempDir.resolve("X5"));
 
         ProcessBuilder processBuilder = new ProcessBuilder("java");
@@ -108,7 +108,7 @@ class X11HelperTest {
 
     @Test
     @EnabledOnOs(OS.LINUX)
-    void configureGraphicsEnvironmentLeavesWaylandAloneWhenNoSocketExists() {
+    void leavesWaylandAloneWithoutASocket() {
         ProcessBuilder processBuilder = new ProcessBuilder("java");
         processBuilder.environment().remove("DISPLAY");
         processBuilder.environment().put("WAYLAND_DISPLAY", "wayland-1");

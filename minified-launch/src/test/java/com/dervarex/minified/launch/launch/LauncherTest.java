@@ -30,7 +30,7 @@ class LauncherTest {
     final GlobalListeners listeners = new GlobalListeners();
 
     @Test
-    void launch() {
+    void launchesTheGame() {
         Launcher.launchMinecraft(
                 null,
                 TestEnvironment.config(tempDir, listeners)
@@ -38,7 +38,7 @@ class LauncherTest {
     }
 
     @Test
-    void launchWithProgressOutput() {
+    void launchesFabricAndPrintsTheProgress() {
         LaunchConfiguration launchConfiguration = new LaunchConfiguration.Builder()
                 .downloadThreads(10)
                 .launcherName("MinifiedLauncher")
@@ -73,7 +73,7 @@ class LauncherTest {
     }
 
     @Test
-    void stopGame() {
+    void stoppingTheRunningGameIsNotACrash() {
         LaunchConfiguration config = TestEnvironment.config(tempDir, listeners);
         AtomicInteger exitCode = new AtomicInteger(Integer.MIN_VALUE);
         listeners.subscribe(GameStoppedEvent.class, event -> exitCode.set(event.exitCode()));

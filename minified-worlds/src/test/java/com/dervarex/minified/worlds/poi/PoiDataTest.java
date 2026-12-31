@@ -16,14 +16,14 @@ class PoiDataTest {
     }
 
     @Test
-    void parsesEmptySections() {
+    void emptySectionsHaveNoRecords() {
         PoiData data = new PoiData(rootWithSections());
         assertTrue(data.records().isEmpty());
         assertTrue(data.records(0).isEmpty());
     }
 
     @Test
-    void testAddRecord() {
+    void addedRecordsEndUpInTheirSection() {
         PoiData data = new PoiData(rootWithSections());
 
         PoiRecord record = data.addRecord(2, 1, 33, -4, "minecraft:home", 1);
@@ -42,7 +42,7 @@ class PoiDataTest {
     }
 
     @Test
-    void testAddMultipleRecordsToSameSection() {
+    void aSectionCanHoldSeveralRecords() {
         PoiData data = new PoiData(rootWithSections());
         data.addRecord(0, 0, 0, 0, "minecraft:meeting", 1);
         data.addRecord(0, 1, 0, 0, "minecraft:nether_portal", 0);
@@ -54,7 +54,7 @@ class PoiDataTest {
     }
 
     @Test
-    void testSetAndGetPoiRecordData() {
+    void recordsKeepWhatWasSet() {
         PoiData data = new PoiData(rootWithSections());
         PoiRecord record = data.addRecord(0, 0, 0, 0, "minecraft:home", 1);
 
@@ -68,7 +68,7 @@ class PoiDataTest {
     }
 
     @Test
-    void testSaveAndReloadPoiRecord() {
+    void addedRecordsCanBeReadBack() {
         NbtCompound root = rootWithSections();
         PoiData writer = new PoiData(root);
         writer.addRecord(-1, 5, 6, 7, "minecraft:beehive", 2);

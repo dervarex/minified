@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WeatherTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsAreNull() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("DataVersion", 1);
 
@@ -22,7 +22,7 @@ class WeatherTest {
     }
 
     @Test
-    void testSaveAndLoadWeather() {
+    void survivesSavingAndLoading() {
         Weather original = new Weather();
         original.setDataVersion(1);
         original.setRaining(true);
@@ -39,7 +39,7 @@ class WeatherTest {
     }
 
     @Test
-    void testLoadClearWeatherTime() {
+    void readsRainAndClearWeatherTimeSeparately() {
         NbtCompound data = new NbtCompound();
         data.setInt("rain_time", 42);
         data.setInt("clear_weather_time", 99);
@@ -54,7 +54,7 @@ class WeatherTest {
     }
 
     @Test
-    void testLoadClearWeatherTimeWithoutRainTime() {
+    void clearWeatherTimeDoesNotNeedARainTime() {
         NbtCompound data = new NbtCompound();
         data.setInt("clear_weather_time", 99);
         NbtCompound nbt = new NbtCompound();

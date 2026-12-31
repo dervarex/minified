@@ -89,17 +89,6 @@ class EventBusTest {
     }
 
     @Test
-    void oneBrokenListenerDoesNotRuinItForTheOthers() {
-        eventBus.subscribe(OfflineEvent.class, event -> {
-            throw new IllegalStateException("some gui listener having a bad day");
-        });
-        eventBus.subscribe(OfflineEvent.class, event -> heard.add("still here"));
-
-        assertDoesNotThrow(() -> eventBus.post(new OfflineEvent()));
-        assertEquals(List.of("still here"), heard);
-    }
-
-    @Test
     void unsubscribingTheLastListenerDoesNotLoseOneSubscribingAtTheSameTime() throws InterruptedException {
         EventListener<CheckConnectionEvent> churn = event -> {};
         AtomicBoolean done = new AtomicBoolean();

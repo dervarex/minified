@@ -92,19 +92,19 @@ class VersionTest {
     }
 
     @Test
-    void getPrimaryFile_returnsPrimaryFile() {
+    void findsThePrimaryFile() {
         Version version = parsed("{\"files\":[{\"filename\":\"a\",\"primary\":false},{\"filename\":\"b\",\"primary\":true}]}");
         assertEquals("b", version.getPrimaryFile().getFilename());
     }
 
     @Test
-    void getPrimaryFile_returnsFirst_whenNoPrimary() {
+    void theFirstFileIsPrimaryWhenNoneIsMarked() {
         Version version = parsed("{\"files\":[{\"filename\":\"a\"},{\"filename\":\"b\"}]}");
         assertEquals("a", version.getPrimaryFile().getFilename());
     }
 
     @Test
-    void hasLoader() {
+    void onlyHasTheLoadersItLists() {
         Version version = parsed("{\"loaders\":[\"fabric\",\"paper\"]}");
         assertTrue(version.hasLoader(ModLoader.FABRIC));
         assertTrue(version.hasLoader(PluginLoader.PAPER));
@@ -113,7 +113,7 @@ class VersionTest {
     }
 
     @Test
-    void supportsGameVersion() {
+    void onlySupportsTheGameVersionsItLists() {
         Version version = parsed("{\"game_versions\":[\"1.20\"]}");
         assertTrue(version.supportsGameVersion("1.20"));
         assertFalse(version.supportsGameVersion("1.19"));
@@ -121,19 +121,19 @@ class VersionTest {
     }
 
     @Test
-    void unknownValues_becomeUnknown() {
+    void unknownValuesBecomeUnknown() {
         Version version = parsed("{\"version_type\":\"nightly\",\"status\":\"hidden\"}");
         assertEquals(VersionType.UNKNOWN, version.getVersionType());
         assertEquals(VersionStatus.UNKNOWN, version.getStatus());
     }
 
     @Test
-    void download_withoutFiles_throws(@TempDir Path tempDir) {
+    void refusesToDownloadWithoutFiles(@TempDir Path tempDir) {
         assertThrows(ModrinthDependencyResolutionException.class, () -> parsed("{\"id\":\"v1\"}").download(tempDir));
     }
 
     @Test
-    void resolveDependencies_followsRequiredOnesAndSkipsOptionalOnes() throws IOException {
+    void followsRequiredDependenciesAndSkipsOptionalOnes() throws IOException {
         Modrinth modrinth = fakeModrinth(Map.of(
                 "root", version("root", "required:a", "optional:c"),
                 "a", version("a", "required:b"),
@@ -147,7 +147,7 @@ class VersionTest {
     }
 
     @Test
-    void resolveDependencies_ignoresIncompatibleAndEmbeddedOnes() throws IOException {
+    void ignoresIncompatibleAndEmbeddedDependencies() throws IOException {
         Modrinth modrinth = fakeModrinth(Map.of(
                 "root", version("root", "required:a", "incompatible:enemy", "embedded:inside"),
                 "a", version("a"),
@@ -158,7 +158,7 @@ class VersionTest {
     }
 
     @Test
-    void resolveDependencies_survivesCyclesWithoutListingItself() throws IOException {
+    void dependencyCyclesEndWithoutListingTheVersionItself() throws IOException {
         Modrinth modrinth = fakeModrinth(Map.of(
                 "root", version("root", "required:a"),
                 "a", version("a", "required:root")));
@@ -177,7 +177,7 @@ class VersionTest {
     }
 
     @Test
-    void resolveDependencies_postsWhatItResolvedAndWhatItSkipped() throws IOException {
+    void postsWhichDependenciesItResolvedAndSkipped() throws IOException {
         List<Event> events = new ArrayList<>();
         Modrinth modrinth = fakeModrinth(Map.of(
                 "root", version("root", "required:a", "optional:c", "incompatible:enemy", "embedded:inside", "required:nothing"),
@@ -198,7 +198,7 @@ class VersionTest {
     }
 
     @Test
-    void resolveDependencies_postsUnknownTypes() throws IOException {
+    void dependenciesOfUnknownTypeArePostedAsSkipped() throws IOException {
         List<Event> events = new ArrayList<>();
         Modrinth modrinth = fakeModrinth(Map.of("root", version("root", "weird:x")), events);
 
@@ -207,7 +207,7 @@ class VersionTest {
     }
 
     @Test
-    void downloadDependencies_countsUp(@TempDir Path tempDir) throws IOException {
+    void downloadedDependenciesAreCountedUp(@TempDir Path tempDir) throws IOException {
         List<Event> events = new ArrayList<>();
         Modrinth modrinth = fakeModrinth(Map.of(
                 "root", version("root", "required:a", "required:b"),
@@ -228,7 +228,7 @@ class VersionTest {
     }
 
     @Test
-    void resolveDependencies_postsConflictsBetweenWhatGetsInstalled() throws IOException {
+    void postsConflictsBetweenWhatGetsInstalled() throws IOException {
         List<Event> events = new ArrayList<>();
         Modrinth modrinth = fakeModrinth(Map.of(
                 // root can't run with anything from project p-b, but a pulls in b anyway
@@ -248,7 +248,7 @@ class VersionTest {
     }
 
     @Test
-    void resolveDependencies_noConflictWhenTheIncompatibleOneStaysOut() throws IOException {
+    void noConflictWhenTheIncompatibleVersionStaysOut() throws IOException {
         List<Event> events = new ArrayList<>();
         Modrinth modrinth = fakeModrinth(Map.of(
                 "root", version("root", "required:a", "incompatible:enemy"),

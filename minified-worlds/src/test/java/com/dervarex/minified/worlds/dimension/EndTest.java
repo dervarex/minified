@@ -32,13 +32,13 @@ class EndTest {
     }
 
     @Test
-    void testDragonFightIsEmptyWhenFileIsMissing(@TempDir Path worldDir) {
+    void dragonFightIsEmptyWhenTheFileIsMissing(@TempDir Path worldDir) {
         End end = new End(worldDir);
         assertTrue(end.getEnderDragonFight().isEmpty());
     }
 
     @Test
-    void testDragonFightIsLoadedFromFile(@TempDir Path worldDir) throws IOException {
+    void dragonFightIsLoadedFromItsFile(@TempDir Path worldDir) throws IOException {
         Path fightDir = worldDir.resolve("dimensions").resolve("minecraft").resolve("the_end")
                 .resolve("data").resolve("minecraft");
         Files.createDirectories(fightDir);
@@ -52,7 +52,7 @@ class EndTest {
     }
 
     @Test
-    void testBrokenDragonFightFileFails(@TempDir Path worldDir) throws IOException {
+    void brokenDragonFightFilesFailToLoad(@TempDir Path worldDir) throws IOException {
         Path fightDir = worldDir.resolve("dimensions").resolve("minecraft").resolve("the_end")
                 .resolve("data").resolve("minecraft");
         Files.createDirectories(fightDir);

@@ -14,14 +14,14 @@ class BlockStateTest {
     private static final BlockState LOG = new BlockState("minecraft:oak_log", Map.of("axis", "x"));
 
     @Test
-    void createBlockWithoutProperties() {
+    void blocksFromJustANameHaveNoProperties() {
         BlockState state = BlockState.of("minecraft:stone");
         assertEquals("minecraft:stone", state.name());
         assertTrue(state.properties().isEmpty());
     }
 
     @Test
-    void checkIfBlocksAreSame() {
+    void blocksAreEqualWhenNameAndPropertiesMatch() {
         BlockState a = new BlockState("minecraft:oak_stairs", Map.of("facing", "north"));
         BlockState b = new BlockState("minecraft:oak_stairs", Map.of("facing", "north"));
         BlockState c = new BlockState("minecraft:oak_stairs", Map.of("facing", "south"));

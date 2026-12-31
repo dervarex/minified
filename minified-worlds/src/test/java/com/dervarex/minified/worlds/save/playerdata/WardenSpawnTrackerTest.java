@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WardenSpawnTrackerTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsAreNull() {
         WardenSpawnTracker tracker = WardenSpawnTracker.fromNbt(new NbtCompound());
         assertNull(tracker.getCooldownTicks());
         assertNull(tracker.getTicksSinceLastWarning());
@@ -16,7 +16,7 @@ class WardenSpawnTrackerTest {
     }
 
     @Test
-    void testSaveWithoutOptionalFields() {
+    void unsetFieldsAreNotWritten() {
         WardenSpawnTracker tracker = new WardenSpawnTracker();
         tracker.setWarningLevel(2);
 
@@ -28,7 +28,7 @@ class WardenSpawnTrackerTest {
     }
 
     @Test
-    void testSaveAndLoadWardenSpawnTracker() {
+    void survivesSavingAndLoading() {
         WardenSpawnTracker original = new WardenSpawnTracker();
         original.setCooldownTicks(100);
         original.setTicksSinceLastWarning(50);

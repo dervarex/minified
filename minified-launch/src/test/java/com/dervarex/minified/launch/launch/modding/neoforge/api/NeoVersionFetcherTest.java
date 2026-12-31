@@ -10,7 +10,7 @@ class NeoVersionFetcherTest {
 
     @Test
     void mapsOldMinecraftVersionsWithoutLeadingOne() {
-        assertEquals("21.1.", NeoVersionFetcher.toNeoForgeVersionPrefix("1.21.1"));
+        assertEquals("21.1.", NeoVersionFetcher.toNeoForgeVersionPrefix("1.21.1")); // with the dot at the end, 21.10.x belongs to 1.21.10
         assertEquals("21.4.", NeoVersionFetcher.toNeoForgeVersionPrefix("1.21.4"));
         assertEquals("21.0.", NeoVersionFetcher.toNeoForgeVersionPrefix("1.21"));
         assertEquals("20.2.", NeoVersionFetcher.toNeoForgeVersionPrefix("1.20.2"));
@@ -21,13 +21,6 @@ class NeoVersionFetcherTest {
         assertEquals("26.1.0.", NeoVersionFetcher.toNeoForgeVersionPrefix("26.1"));
         assertEquals("26.1.2.", NeoVersionFetcher.toNeoForgeVersionPrefix("26.1.2"));
         assertEquals("26.3.0.", NeoVersionFetcher.toNeoForgeVersionPrefix("26.3"));
-    }
-
-    @Test
-    void prefixDoesNotMatchOtherMinorVersions() {
-        // 21.10.x belongs to 1.21.10
-        assertFalse("21.10.64".startsWith(NeoVersionFetcher.toNeoForgeVersionPrefix("1.21.1")));
-        assertTrue("21.1.252".startsWith(NeoVersionFetcher.toNeoForgeVersionPrefix("1.21.1")));
     }
 
     @Test

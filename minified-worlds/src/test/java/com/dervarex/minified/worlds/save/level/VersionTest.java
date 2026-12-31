@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class VersionTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsUseDefaults() {
         Version version = Version.fromNbt(new NbtCompound());
 
         assertEquals(0, version.getId());
@@ -18,7 +18,7 @@ class VersionTest {
     }
 
     @Test
-    void testLoadVersionData() {
+    void readsEveryField() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("Id", 3953);
         nbt.setString("Name", "1.21.4");
@@ -34,7 +34,7 @@ class VersionTest {
     }
 
     @Test
-    void testSaveWithoutOptionalFields() {
+    void missingNameAndSeriesAreNotWritten() {
         Version version = new Version();
         version.setId(1);
 
@@ -47,7 +47,7 @@ class VersionTest {
     }
 
     @Test
-    void testSaveAndLoadVersion() {
+    void survivesSavingAndLoading() {
         Version original = new Version();
         original.setId(3953);
         original.setName("1.21.4");

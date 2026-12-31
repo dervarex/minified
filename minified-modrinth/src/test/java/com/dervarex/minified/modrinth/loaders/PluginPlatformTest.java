@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PluginPlatformTest {
 
     @Test
-    void getApiValue_returnsExpectedValue() {
+    void apiValuesAreWhatModrinthExpects() {
         assertEquals("bungeecord", PluginPlatform.BUNGEECORD.getApiValue());
         assertEquals("geyserextension", PluginPlatform.GEYSER_EXTENSION.getApiValue());
         assertEquals("velocity", PluginPlatform.VELOCITY.getApiValue());
@@ -15,27 +15,22 @@ class PluginPlatformTest {
     }
 
     @Test
-    void fromApiValue_returnsEnum_whenValueMatches() {
+    void findsConstantsByTheirApiValue() {
         assertEquals(PluginPlatform.BUNGEECORD, PluginPlatform.fromApiValue("bungeecord"));
     }
 
     @Test
-    void fromApiValue_ignoresCase() {
+    void findsConstantsInAnyCase() {
         assertEquals(PluginPlatform.VELOCITY, PluginPlatform.fromApiValue("VELOCITY"));
     }
 
     @Test
-    void fromApiValue_returnsNull_whenValueIsNull() {
+    void nullStaysNull() {
         assertNull(PluginPlatform.fromApiValue(null));
     }
 
     @Test
-    void fromApiValue_throws_whenValueUnknown() {
+    void unknownValuesAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> PluginPlatform.fromApiValue("unknown"));
-    }
-
-    @Test
-    void getApiValue_returnsApiValue() {
-        assertEquals("velocity", PluginPlatform.VELOCITY.getApiValue());
     }
 }

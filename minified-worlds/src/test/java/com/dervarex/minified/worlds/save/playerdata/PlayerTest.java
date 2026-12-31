@@ -20,12 +20,12 @@ class PlayerTest {
     }
 
     @Test
-    void testLoadWithoutDataVersionFails() {
+    void refusesToLoadWithoutADataVersion() {
         assertThrows(NoSuchElementException.class, () -> Player.fromNbt(new NbtCompound(), null, null));
     }
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsAreNull() {
         Player player = Player.fromNbt(minimalNbt(), null, null);
 
         assertEquals(3953, player.getDataVersion());
@@ -37,7 +37,7 @@ class PlayerTest {
     }
 
     @Test
-    void testLoadPlayerWithJsonData() {
+    void readsAdvancementsAndStatsFromJson() {
         JsonObject advJson = new JsonObject();
         advJson.put("DataVersion", 3953);
         JsonObject statsJson = new JsonObject();
@@ -50,7 +50,7 @@ class PlayerTest {
     }
 
     @Test
-    void testSaveAndLoadTransform() {
+    void positionMotionAndRotationSurviveSavingAndLoading() {
         Player original = new Player();
         original.setDataVersion(3953);
         original.setPosition(new ArrayList<>(List.of(1.0, 64.0, -1.0)));
@@ -67,7 +67,7 @@ class PlayerTest {
     }
 
     @Test
-    void testSaveAndLoadUuid() {
+    void uuidSurvivesSavingAndLoading() {
         Player original = new Player();
         original.setDataVersion(1);
         original.setUUID(new ArrayList<>(List.of(1, 2, 3, 4)));
@@ -78,7 +78,7 @@ class PlayerTest {
     }
 
     @Test
-    void testSaveAndLoadNestedComponents() {
+    void nestedDataSurvivesSavingAndLoading() {
         Player original = new Player();
         original.setDataVersion(1);
 
@@ -119,7 +119,7 @@ class PlayerTest {
     }
 
     @Test
-    void testSaveAndLoadPlayerStats() {
+    void healthFoodAndFlagsSurviveSavingAndLoading() {
         Player original = new Player();
         original.setDataVersion(3953);
         original.setDimension("minecraft:overworld");
@@ -140,7 +140,7 @@ class PlayerTest {
     }
 
     @Test
-    void testSaveWithoutDataVersion() {
+    void missingDataVersionIsNotWritten() {
         Player player = new Player();
         assertFalse(player.toNbt().has("DataVersion"));
     }

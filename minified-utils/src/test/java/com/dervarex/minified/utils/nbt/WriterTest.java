@@ -40,7 +40,7 @@ public class WriterTest {
         }
     }
     @Test
-    void testRoundTrip() throws IOException {
+    void realFilesSurviveReadingAndWriting() throws IOException {
         NbtCompound nbt = Parser.readFile(nbtFile.toFile());
 
         Path output = tempDir.resolve("level_out.dat");

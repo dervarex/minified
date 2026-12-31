@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class InventoryTest {
 
     @Test
-    void testLoadInventory() {
+    void readsIdCountAndSlot() {
         NbtCompound entry = new NbtCompound();
         entry.setString("id", "minecraft:diamond_sword");
         entry.setInt("count", 1);
@@ -26,7 +26,7 @@ class InventoryTest {
     }
 
     @Test
-    void testSaveAndLoadInventory() {
+    void survivesSavingAndLoading() {
         Inventory original = new Inventory();
         Inventory.InventoryItem item = new Inventory.InventoryItem();
         item.id = "minecraft:stone";
@@ -43,7 +43,7 @@ class InventoryTest {
     }
 
     @Test
-    void emptyInventoryAndAttributesWrite() {
+    void emptyInventoryAndAttributesWriteEmptyLists() {
         assertEquals(0, new Inventory().toNbtList().size());
         assertEquals(0, new Attributes().toNbtList().size());
     }

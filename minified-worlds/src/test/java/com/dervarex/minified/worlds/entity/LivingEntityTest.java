@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class LivingEntityTest {
 
     @Test
-    void testSetAndGetLivingStats() {
+    void keepsTheLivingStatsThatWereSet() {
         NbtCompound raw = new NbtCompound();
         raw.setString("id", "minecraft:zombie");
         LivingEntity entity = new LivingEntity(raw);
@@ -31,7 +31,7 @@ class LivingEntityTest {
     }
 
     @Test
-    void testGetBrain() {
+    void givesAccessToTheRawBrain() {
         NbtCompound raw = new NbtCompound();
         raw.setString("id", "minecraft:villager");
         NbtCompound brain = new NbtCompound();

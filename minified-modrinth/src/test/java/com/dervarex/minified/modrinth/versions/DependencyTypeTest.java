@@ -7,33 +7,29 @@ import static org.junit.jupiter.api.Assertions.*;
 class DependencyTypeTest {
 
     @Test
-    void fromApiValue_returnsEnum_whenMatch() {
+    void findsConstantsByTheirApiValue() {
         assertEquals(DependencyType.REQUIRED, DependencyType.fromApiValue("required"));
         assertEquals(DependencyType.OPTIONAL, DependencyType.fromApiValue("optional"));
     }
 
     @Test
-    void fromApiValue_ignoresCase() {
+    void findsConstantsInAnyCase() {
         assertEquals(DependencyType.REQUIRED, DependencyType.fromApiValue("REQUIRED"));
     }
 
     @Test
-    void fromApiValue_returnsUnknown_whenNoMatch() {
+    void unknownValuesBecomeUnknown() {
         assertEquals(DependencyType.UNKNOWN, DependencyType.fromApiValue("nope"));
     }
 
     @Test
-    void fromApiValue_returnsNull_whenNull() {
+    void nullStaysNull() {
         assertNull(DependencyType.fromApiValue(null));
     }
 
     @Test
-    void getApiValue_returnsValue() {
+    void apiValuesAreWhatModrinthExpects() {
         assertEquals("required", DependencyType.REQUIRED.getApiValue());
-    }
-
-    @Test
-    void getApiValue_returnsApiValue() {
         assertEquals("optional", DependencyType.OPTIONAL.getApiValue());
     }
 }

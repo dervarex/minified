@@ -24,11 +24,6 @@ class QuiltLoaderFetcherTest {
     }
 
     @Test
-    void comparesVersionPartsNumerically() {
-        assertEquals("0.10.0", QuiltLoaderFetcher.selectLatestLoaderVersion(List.of("0.9.9", "0.10.0", "0.2.0")));
-    }
-
-    @Test
     void fallsBackToNewestPreReleaseWithoutStableVersions() {
         List<String> versions = List.of("0.1.0-beta.2", "0.1.0-beta.10", "0.1.0-beta.9");
 

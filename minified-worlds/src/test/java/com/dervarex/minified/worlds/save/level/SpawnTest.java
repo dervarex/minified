@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SpawnTest {
 
     @Test
-    void testLoadSpawnData() {
+    void readsEveryField() {
         NbtCompound nbt = new NbtCompound();
         nbt.setString("dimension", "minecraft:overworld");
         nbt.setInt("pitch", 15);
@@ -24,7 +24,7 @@ class SpawnTest {
     }
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsUseDefaults() {
         Spawn spawn = Spawn.fromNbt(new NbtCompound());
 
         assertNull(spawn.getDimension());
@@ -34,7 +34,7 @@ class SpawnTest {
     }
 
     @Test
-    void testSaveWithoutOptionalFields() {
+    void missingDimensionAndPositionAreNotWritten() {
         Spawn spawn = new Spawn();
         spawn.setPitch(1);
         spawn.setYaw(2);
@@ -62,7 +62,7 @@ class SpawnTest {
     }
 
     @Test
-    void testSaveAndLoadSpawn() {
+    void survivesSavingAndLoading() {
         Spawn original = new Spawn();
         original.setDimension("minecraft:the_nether");
         original.setPitch(-10);
