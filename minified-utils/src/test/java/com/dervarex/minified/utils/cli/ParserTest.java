@@ -281,4 +281,74 @@ public class ParserTest {
 
         assertEquals("Hello there\nHello World!\n", outContent.toString(), "Should hand the next flag to its own command");
     }
+
+    @Test
+    public void testSetPrefixesWithoutPrefixesUsesTheDefault() {
+        Parser plain = new Parser("-").setPrefixes();
+        plain.register("ping", "Ping", () -> System.out.println("pong"));
+
+        plain.parse(new String[]{"--ping"});
+        plain.parse(new String[]{"--help"});
+
+        String output = outContent.toString();
+        assertTrue(output.startsWith("pong"), "Should fall back to --");
+        assertTrue(output.contains("  --ping Ping"), "Should print the help message");
+    }
+
+    @Test
+    public void testHelpWithCommaInPrefix() {
+        Parser comma = new Parser(", ", "--");
+        comma.register("ping", "Ping", () -> System.out.println("pong"));
+
+        comma.parse(new String[]{"--help"});
+
+        assertTrue(outContent.toString().contains("  , ping --ping Ping"), "Should not split the prefix");
+    }
+
+    @Test
+    public void testPrefixAddedAfterRegister() {
+        Parser late = new Parser();
+        late.register("-verbose", "More output", () -> System.out.println("verbose"));
+        late.addPrefix("-");
+
+        late.parse(new String[]{"-verbose", "--verbose"});
+        assertEquals("verbose\nverbose\n", outContent.toString(), "Should work with both prefixes");
+
+        outContent.reset();
+        late.parse(new String[]{"--help"});
+        assertTrue(outContent.toString().contains("  --verbose -verbose More output"), "Should show the name without the prefix");
+    }
+
+    @Test
+    public void testPrefixesReplacedAfterRegister() {
+        Parser late = new Parser();
+        late.register("--ping", () -> System.out.println("pong"));
+        late.setPrefixes("-");
+
+        late.parse(new String[]{"-ping"});
+
+        assertEquals("pong\n", outContent.toString(), "Should work with the new prefix");
+    }
+
+    @Test
+    public void testAddedPrefixKeepsNamesThatStartWithIt() {
+        Parser late = new Parser();
+        late.register("1ping", () -> System.out.println("pong"));
+        late.addPrefix("1");
+
+        late.parse(new String[]{"--1ping"});
+
+        assertEquals("pong\n", outContent.toString(), "Should still find the full name");
+    }
+
+    @Test
+    public void testOwnHelpWithPrefixAddedAfterRegister() {
+        Parser late = new Parser();
+        late.register("-help", () -> System.out.println("my help"));
+        late.addPrefix("-");
+
+        late.parse(new String[]{"-help"});
+
+        assertEquals("my help\n", outContent.toString(), "Should not show the generated help");
+    }
 }

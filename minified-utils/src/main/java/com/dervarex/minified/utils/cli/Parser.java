@@ -108,18 +108,22 @@ public class Parser {
     }
 
     /**
-     * Overwrites prefixes after creation of object
-     * @param prefixes updated prefixes list
+     * Overwrites prefixes after creation of object, already registered arguments use the new ones too
+     * @param prefixes updated prefixes list, the default prefix "--" is used if it's empty
      * @return parser object
      */
     public Parser setPrefixes(String... prefixes) {
         this.prefixes.clear();
-        this.prefixes.addAll(Arrays.asList(prefixes));
+        if (prefixes.length == 0) {
+            this.prefixes.add("--");
+        } else {
+            this.prefixes.addAll(Arrays.asList(prefixes));
+        }
         return this;
     }
 
     /**
-     * Adds a prefix after creation of object
+     * Adds a prefix after creation of object, already registered arguments use it too
      * @param prefix prefix to be added
      * @return parser object
      */
@@ -287,6 +291,19 @@ public class Parser {
         return prefix == null ? null : arg.substring(prefix.length());
     }
 
+    private CommandHandler findCommand(String flagName) {
+        CommandHandler exact = commands.get(flagName);
+        if (exact != null) {
+            return exact;
+        }
+        for (CommandHandler command : commands.values()) {
+            if (normalizeFlag(command.flag).equals(flagName)) {
+                return command;
+            }
+        }
+        return null;
+    }
+
     // Generate help message
     private void showHelp() {
         System.out.println("Usage: " + program + " [options]");
@@ -296,37 +313,39 @@ public class Parser {
         System.out.println();
         System.out.println("Options:");
 
-        List<String> flagDisplays = new ArrayList<>();
+        List<List<String>> flagColumns = new ArrayList<>();
         List<String> helpTexts = new ArrayList<>();
-        List<String> argDescriptions = new ArrayList<>();
 
         // help arg
-        if (!commands.containsKey("help")) {
-            flagDisplays.add(formatFlagWithArgs("help", 0));
+        if (findCommand("help") == null) {
+            flagColumns.add(flagColumns("help", 0));
             helpTexts.add("Show this help message");
-            argDescriptions.add("");
         }
 
         // all registered commands
         for (CommandHandler cmd : commands.values()) {
-            flagDisplays.add(formatFlagWithArgs(cmd.flag, cmd.paramCount));
-            helpTexts.add(cmd.helpText.isEmpty() ? "No description" : cmd.helpText);
-            argDescriptions.add(getArgDescription(cmd.paramCount));
+            flagColumns.add(flagColumns(normalizeFlag(cmd.flag), cmd.paramCount));
+            String helpText = cmd.helpText.isEmpty() ? "No description" : cmd.helpText;
+            String argDesc = getArgDescription(cmd.paramCount);
+            helpTexts.add(argDesc.isEmpty() ? helpText : helpText + " " + argDesc);
         }
 
         // calculate width
-        Map<String, Integer> prefixWidths = calculatePrefixWidths(flagDisplays);
-        int maxFlagWidth = flagDisplays.stream().mapToInt(String::length).max().orElse(20);
+        int[] widths = new int[prefixes.size()];
+        for (List<String> columns : flagColumns) {
+            for (int i = 0; i < widths.length; i++) {
+                widths[i] = Math.max(widths[i], columns.get(i).length());
+            }
+        }
 
         // print
-        for (int i = 0; i < flagDisplays.size(); i++) {
-            String flagDisplay = formatAlignedFlags(flagDisplays.get(i), prefixWidths);
-            String helpText = helpTexts.get(i);
-            String argDesc = argDescriptions.get(i);
-
-            String fullHelp = argDesc.isEmpty() ? helpText : helpText + " " + argDesc;
-
-            System.out.printf("  %-" + maxFlagWidth + "s %s%n", flagDisplay, fullHelp);
+        for (int row = 0; row < flagColumns.size(); row++) {
+            StringBuilder line = new StringBuilder("  ");
+            for (int i = 0; i < widths.length; i++) {
+                String column = flagColumns.get(row).get(i);
+                line.append(column).append(" ".repeat(widths[i] - column.length() + 1));
+            }
+            System.out.println(line.append(helpTexts.get(row)));
         }
     }
 
@@ -341,68 +360,24 @@ public class Parser {
         }
     }
 
-    private String formatFlagWithArgs(String flag, int paramCount) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(formatFlag(flag));
-
-        switch (paramCount) {
-            case 1:
-                sb.append(" <value>");
-                break;
-            case 2:
-                sb.append(" <value1> <value2>");
-                break;
-            case 3:
-                sb.append(" <value1> <value2> <value3>");
-                break;
-            case -1:
-                sb.append(" <value1> [value2] ...");
-                break;
-        }
-        return sb.toString();
-    }
-
-    private Map<String, Integer> calculatePrefixWidths(List<String> flagDisplays) {
-        Map<String, Integer> prefixWidths = new LinkedHashMap<>();
-
+    private List<String> flagColumns(String flag, int paramCount) {
+        List<String> columns = new ArrayList<>();
         for (String prefix : prefixes) {
-            int maxWidth = 0;
-            for (String flagDisplay : flagDisplays) {
-                String[] parts = flagDisplay.split(", ");
-                for (String part : parts) {
-                    if (prefix.equals(matchingPrefix(part))) {
-                        maxWidth = Math.max(maxWidth, part.length());
-                    }
-                }
-            }
-            prefixWidths.put(prefix, maxWidth);
+            columns.add(prefix + flag);
         }
-
-        return prefixWidths;
+        int last = columns.size() - 1;
+        columns.set(last, columns.get(last) + getValuePlaceholders(paramCount));
+        return columns;
     }
 
-    private String formatAlignedFlags(String flagDisplay, Map<String, Integer> prefixWidths) {
-        String[] parts = flagDisplay.split(", ");
-        StringBuilder aligned = new StringBuilder();
-
-        for (int i = 0; i < parts.length; i++) {
-            String part = parts[i];
-            String prefix = matchingPrefix(part);
-            if (prefix == null) {
-                prefix = "";
-            }
-
-            if (i > 0) {
-                aligned.append(" ");
-            }
-
-            int prefixEnd = prefix.length();
-            String flagPart = part.substring(prefixEnd);
-
-            aligned.append(String.format("%-" + prefixWidths.get(prefix) + "s", part));
+    private String getValuePlaceholders(int paramCount) {
+        switch (paramCount) {
+            case 1: return " <value>";
+            case 2: return " <value1> <value2>";
+            case 3: return " <value1> <value2> <value3>";
+            case -1: return " <value1> [value2] ...";
+            default: return "";
         }
-
-        return aligned.toString();
     }
 
     private String formatFlag(String flag) {
@@ -428,7 +403,7 @@ public class Parser {
         // check for help flag
         for (String arg : args) {
             String flagName = extractFlag(arg);
-            if (flagName != null && flagName.equals("help") && !commands.containsKey("help")) {
+            if (flagName != null && flagName.equals("help") && findCommand("help") == null) {
                 showHelp();
                 return;
             }
@@ -443,7 +418,7 @@ public class Parser {
                 continue;
             }
 
-            CommandHandler command = commands.get(flagName);
+            CommandHandler command = findCommand(flagName);
 
             if (command == null) {
                 System.err.println("Unknown argument: " + arg);
@@ -460,7 +435,7 @@ public class Parser {
                         ((Consumer<String>) command.handler).accept(args[++i]);
                     } else {
                         System.err.println("Missing argument for " + arg);
-                        System.err.println("Expected: " + formatFlag(command.flag) + " <value>");
+                        System.err.println("Expected: " + formatFlag(normalizeFlag(command.flag)) + " <value>");
                     }
                     break;
 
@@ -473,7 +448,7 @@ public class Parser {
                         ((TwoArgCommand<String, String>) command.handler).execute(arg1, arg2);
                     } else {
                         System.err.println("Missing arguments for " + arg);
-                        System.err.println("Expected: " + formatFlag(command.flag) + " <value1> <value2>");
+                        System.err.println("Expected: " + formatFlag(normalizeFlag(command.flag)) + " <value1> <value2>");
                     }
                     break;
 
@@ -488,7 +463,7 @@ public class Parser {
                         ((ThreeArgCommand<String, String, String>) command.handler).execute(arg1, arg2, arg3);
                     } else {
                         System.err.println("Missing arguments for " + arg);
-                        System.err.println("Expected: " + formatFlag(command.flag) + " <value1> <value2> <value3>");
+                        System.err.println("Expected: " + formatFlag(normalizeFlag(command.flag)) + " <value1> <value2> <value3>");
                     }
                     break;
 
