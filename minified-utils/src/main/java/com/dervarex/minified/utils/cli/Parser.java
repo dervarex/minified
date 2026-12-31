@@ -2,6 +2,7 @@ package com.dervarex.minified.utils.cli;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import org.apiguardian.api.API;
 
 /**
@@ -9,6 +10,8 @@ import org.apiguardian.api.API;
  */
 @API(status = API.Status.STABLE)
 public class Parser {
+
+    private static final Pattern NEGATIVE_NUMBER = Pattern.compile("-(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?"); // it works, don't touch it unless you know regex better than me
 
     private final Map<String, CommandHandler> commands = new LinkedHashMap<>();
     private final Set<String> prefixes = new LinkedHashSet<>();
@@ -304,6 +307,11 @@ public class Parser {
         return null;
     }
 
+    private boolean isValue(String arg) {
+        String flagName = extractFlag(arg);
+        return flagName == null || (NEGATIVE_NUMBER.matcher(arg).matches() && findCommand(flagName) == null);
+    }
+
     // Generate help message
     private void showHelp() {
         System.out.println("Usage: " + program + " [options]");
@@ -431,7 +439,7 @@ public class Parser {
                     break;
 
                 case 1:
-                    if (i + 1 < args.length && extractFlag(args[i + 1]) == null) {
+                    if (i + 1 < args.length && isValue(args[i + 1])) {
                         ((Consumer<String>) command.handler).accept(args[++i]);
                     } else {
                         System.err.println("Missing argument for " + arg);
@@ -441,8 +449,8 @@ public class Parser {
 
                 case 2:
                     if (i + 2 < args.length &&
-                            extractFlag(args[i + 1]) == null &&
-                            extractFlag(args[i + 2]) == null) {
+                            isValue(args[i + 1]) &&
+                            isValue(args[i + 2])) {
                         String arg1 = args[++i];
                         String arg2 = args[++i];
                         ((TwoArgCommand<String, String>) command.handler).execute(arg1, arg2);
@@ -454,9 +462,9 @@ public class Parser {
 
                 case 3:
                     if (i + 3 < args.length &&
-                            extractFlag(args[i + 1]) == null &&
-                            extractFlag(args[i + 2]) == null &&
-                            extractFlag(args[i + 3]) == null) {
+                            isValue(args[i + 1]) &&
+                            isValue(args[i + 2]) &&
+                            isValue(args[i + 3])) {
                         String arg1 = args[++i];
                         String arg2 = args[++i];
                         String arg3 = args[++i];
@@ -469,7 +477,7 @@ public class Parser {
 
                 case -1: // VarArgs
                     List<String> cmdArgs = new ArrayList<>();
-                    while (i + 1 < args.length && extractFlag(args[i + 1]) == null) {
+                    while (i + 1 < args.length && isValue(args[i + 1])) {
                         cmdArgs.add(args[++i]);
                     }
                     if (cmdArgs.isEmpty()) {

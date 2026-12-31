@@ -351,4 +351,40 @@ public class ParserTest {
 
         assertEquals("my help\n", outContent.toString(), "Should not show the generated help");
     }
+
+    @Test
+    public void testNegativeNumbersAsValues() {
+        parser.registerVarArgs("echo", "Echo all arguments", args -> System.out.println(String.join(" ", args)));
+        parser.register("concat", "Concatenate three strings", (String a, String b, String c) -> System.out.println(a + b + c));
+
+        parser.parse(new String[]{"--onearg", "-5", "--add", "-20", "-3", "--concat", "-2", "x", "-4",
+                "--echo", "-1.5", "-.5", "-2e-3", "-hello"});
+
+        assertEquals("Given Argument: -5\n-20 + -3 = -23\n-2x-4\n-1.5 -.5 -2e-3\nHello World!\n", outContent.toString());
+        assertEquals("", errContent.toString(), "Should not complain about negative numbers");
+    }
+
+    @Test
+    public void testRegisteredNumberIsNotAValue() {
+        parser.register("5", "Five", () -> System.out.println("five"));
+
+        parser.parse(new String[]{"--onearg", "-5"});
+
+        assertEquals("five\n", outContent.toString(), "Should run the argument named 5");
+        assertTrue(errContent.toString().contains("Missing argument for --onearg"), "Should not take the argument as value");
+    }
+
+    @Test
+    public void testNegativeNumberWithoutArgumentIsUnknown() {
+        parser.parse(new String[]{"-5"});
+
+        assertTrue(errContent.toString().contains("Unknown argument: -5"), "Should still show unknown argument error");
+    }
+
+    @Test
+    public void testNumberLikeTextIsNotAValue() {
+        parser.parse(new String[]{"--onearg", "-5abc"});
+
+        assertTrue(errContent.toString().contains("Missing argument for --onearg"), "Should only allow real numbers");
+    }
 }
