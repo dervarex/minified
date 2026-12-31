@@ -36,17 +36,17 @@ public class SkinTest {
 
     @ParameterizedTest(name = "{0} -> {3}")
     @MethodSource("equalsCases")
-    void equals_variousCases(String description, Skin a, Skin b, boolean expected) {
+    void skinsAreEqualWhenEveryFieldMatches(String description, Skin a, Skin b, boolean expected) {
         assertEquals(expected, a.equals(b));
     }
 
     @Test
-    void equals_null_returnsFalse() {
+    void isNotEqualToNull() {
         assertFalse(new Skin("url", SkinModel.SLIM, "cape").equals(null));
     }
 
     @Test
-    void equals_differentType_returnsFalse() {
+    void isNotEqualToOtherTypes() {
         assertFalse(new Skin("url", SkinModel.SLIM, "cape").equals("string"));
     }
 }

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CustomBossEventsTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingDataMeansNoEvents() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("DataVersion", 3953);
 
@@ -20,7 +20,7 @@ class CustomBossEventsTest {
     }
 
     @Test
-    void testAddAndRemoveEvent() {
+    void eventsCanBeAddedAndRemoved() {
         CustomBossEvents events = new CustomBossEvents();
         BossEvent event = new BossEvent();
         event.setName("minecraft:wither");
@@ -34,7 +34,7 @@ class CustomBossEventsTest {
     }
 
     @Test
-    void testSaveAndLoadCustomBossEvents() {
+    void survivesSavingAndLoading() {
         CustomBossEvents original = new CustomBossEvents();
         original.setDataVersion(3953);
         BossEvent event = new BossEvent();
@@ -52,7 +52,7 @@ class CustomBossEventsTest {
     }
 
     @Test
-    void testSaveTwiceMatches() {
+    void savingAgainWritesTheSame() {
         CustomBossEvents original = new CustomBossEvents();
         original.setDataVersion(1);
         BossEvent event = new BossEvent();

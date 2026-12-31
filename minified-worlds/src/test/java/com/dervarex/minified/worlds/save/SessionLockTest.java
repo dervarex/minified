@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SessionLockTest {
 
     @Test
-    void testIsLockedReturnsFalse(@TempDir Path dir) throws IOException {
+    void isNotLockedWhenNobodyHoldsTheFile(@TempDir Path dir) throws IOException {
         Path lockFile = dir.resolve("session.lock");
         Files.write(lockFile, new byte[0]);
 
@@ -28,7 +28,7 @@ class SessionLockTest {
     }
 
     @Test
-    void testIsLockedReturnsTrue(@TempDir Path dir) throws IOException {
+    void isLockedWhenAnotherChannelHoldsTheFile(@TempDir Path dir) throws IOException {
         Path lockFile = dir.resolve("session.lock");
         Files.write(lockFile, new byte[0]);
 
@@ -44,7 +44,7 @@ class SessionLockTest {
     }
 
     @Test
-    void testIsLockedWithMissingFile(@TempDir Path dir) {
+    void isNotLockedWhenTheFileIsMissing(@TempDir Path dir) {
         Path missing = dir.resolve("does-not-exist.lock");
         SessionLock lock = new SessionLock(missing);
         assertFalse(lock.isLocked());

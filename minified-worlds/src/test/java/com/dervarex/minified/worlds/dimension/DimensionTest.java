@@ -55,7 +55,7 @@ class DimensionTest {
     }
 
     @Test
-    void testSaveAndReadChunk(@TempDir Path worldDir) throws IOException {
+    void savedChunksCanBeReadBack(@TempDir Path worldDir) throws IOException {
         createRegionFolder(worldDir, "overworld", "region");
         Dimension dimension = new Overworld(worldDir);
 
@@ -74,7 +74,7 @@ class DimensionTest {
     }
 
     @Test
-    void testSaveAndReadPoiData(@TempDir Path worldDir) throws IOException {
+    void savedPoiDataCanBeReadBack(@TempDir Path worldDir) throws IOException {
         createRegionFolder(worldDir, "the_nether", "poi");
         Dimension dimension = new Nether(worldDir);
 
@@ -108,7 +108,7 @@ class DimensionTest {
     }
 
     @Test
-    void testGetDimensionTypeFromFolderName() {
+    void folderNamesDecideTheDimensionType() {
         Path endFolder = Path.of("some/path/the_end");
         assertEquals(DimensionType.End, DimensionType.fromFolder(endFolder));
 

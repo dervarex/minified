@@ -104,7 +104,7 @@ class ProjectTest {
     }
 
     @Test
-    void hasCategory_checksPrimaryAndAdditional() {
+    void findsPrimaryAndAdditionalCategories() {
         Project project = project(SODIUM);
         assertTrue(project.hasCategory("optimization"));
         assertTrue(project.hasCategory("utility"));
@@ -112,7 +112,7 @@ class ProjectTest {
     }
 
     @Test
-    void hasLoader() {
+    void onlyHasTheLoadersItLists() {
         Project project = project(SODIUM);
         assertTrue(project.hasLoader(ModLoader.FABRIC));
         assertFalse(project.hasLoader(ModLoader.FORGE));
@@ -121,19 +121,19 @@ class ProjectTest {
     }
 
     @Test
-    void supportsGameVersion() {
+    void onlySupportsTheGameVersionsItLists() {
         Project project = project(SODIUM);
         assertTrue(project.supportsGameVersion("1.21.11"));
         assertFalse(project.supportsGameVersion("1.8.9"));
     }
 
     @Test
-    void getFeaturedImage_returnsTheFeaturedOne() {
+    void findsTheFeaturedImage() {
         assertEquals("Two", project(SODIUM).getFeaturedImage().getTitle());
     }
 
     @Test
-    void unknownValues_becomeUnknown() {
+    void unknownValuesBecomeUnknown() {
         Project project = project("{\"project_type\":\"something_new\",\"environment\":[\"somewhere\"]}");
         assertEquals(ProjectType.UNKNOWN, project.getProjectType());
         assertEquals(List.of(Environment.UNKNOWN), project.getEnvironment());

@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// Apparently underscores are more readable than a method named loadEncryptedSessionwithValidBase64ButGarbagethrowsException... someone really could've mentioned that beforehand.
 class EncryptorTest {
 
     @TempDir
@@ -47,7 +46,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadOrCreateMasterKey_createsNewKeyWhenMissing() throws Exception {
+    void missingMasterKeysAreCreated() throws Exception {
         assertFalse(Files.exists(keyFile));
 
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
@@ -61,7 +60,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadOrCreateMasterKey_loadsExistingKey() throws Exception {
+    void existingMasterKeysAreLoaded() throws Exception {
         byte[] existing = new byte[32];
         for (int i = 0; i < existing.length; i++) {
             existing[i] = (byte) i;
@@ -76,16 +75,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadOrCreateMasterKey_isIdempotent() throws Exception {
-        SecretKey first = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
-        SecretKey second = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
-
-        assertArrayEquals(first.getEncoded(), second.getEncoded(),
-                "loading the same key file twice must yield the same key");
-    }
-
-    @Test
-    void loadOrCreateMasterKey_doesntOverwriteExistingFile() throws Exception {
+    void existingMasterKeysAreNotOverwritten() throws Exception {
         byte[] existing = new byte[32];
         Files.write(keyFile, existing);
 
@@ -96,7 +86,7 @@ class EncryptorTest {
     }
 
     @Test
-    void saveEncryptedSession_writesPrefixedBase64EncodedData() throws Exception {
+    void savedSessionsArePrefixedAndUnreadable() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.put("token", "super-secret-value");
@@ -114,18 +104,7 @@ class EncryptorTest {
     }
 
     @Test
-    void saveEncryptedSession_createsFileWhenMissing() throws Exception {
-        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
-        JsonObject session = new JsonObject();
-        session.put("k", "v");
-
-        assertFalse(Files.exists(sessionFile));
-        Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
-        assertTrue(Files.exists(sessionFile));
-    }
-
-    @Test
-    void saveEncryptedSession_overwritesExistingFile() throws Exception {
+    void savingAgainReplacesTheOldSession() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject first = new JsonObject();
@@ -141,7 +120,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadEncryptedSession_returnsNullWhenFileMissing() throws Exception {
+    void missingSessionsAreNull() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         assertFalse(Files.exists(sessionFile));
@@ -153,25 +132,7 @@ class EncryptorTest {
     // Roundtrips
 
     @Test
-    void saveAndLoadEncryptedSession_roundtrip() throws Exception {
-        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
-
-        JsonObject session = new JsonObject();
-        session.put("accessToken", "my-access-token");
-        session.put("uuid", "069a79f4-44e9-4726-a5be-fca90e38aaf5");
-        session.put("name", "Notch");
-
-        Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
-        JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
-
-        assertNotNull(loaded);
-        assertEquals(session, loaded);
-        assertEquals("my-access-token", loaded.get("accessToken").asString());
-        assertEquals("069a79f4-44e9-4726-a5be-fca90e38aaf5", loaded.get("uuid").asString());
-    }
-
-    @Test
-    void roundtrip_withKeyReloadedFromDisk() throws Exception {
+    void sessionsCanBeReadWithTheKeyFromDisk() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
@@ -186,7 +147,7 @@ class EncryptorTest {
     }
 
     @Test
-    void roundtrip_withNestedAndUnicodeContent() throws Exception {
+    void nestedAndUnicodeContentSurvivesSavingAndLoading() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
@@ -208,7 +169,7 @@ class EncryptorTest {
     }
 
     @Test
-    void roundtrip_emptyJsonObject() throws Exception {
+    void emptySessionsSurviveSavingAndLoading() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
@@ -220,7 +181,7 @@ class EncryptorTest {
     }
 
     @Test
-    void roundtrip_largePayload() throws Exception {
+    void largeSessionsSurviveSavingAndLoading() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
@@ -239,7 +200,7 @@ class EncryptorTest {
     // Should error
 
     @Test
-    void loadEncryptedSession_withWrongKey_throwsException() throws Exception {
+    void refusesToLoadWithTheWrongKey() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.put("token", "value");
@@ -254,7 +215,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadEncryptedSession_withInvalidBase64_throwsException() throws Exception {
+    void rejectsInvalidBase64() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         Files.write(sessionFile, "!!! this is not valid base64 !!!".getBytes());
 
@@ -263,7 +224,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadEncryptedSession_withValidBase64ButGarbage_throwsException() throws Exception {
+    void rejectsValidBase64ThatIsGarbage() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         Files.write(sessionFile, Base64.getEncoder().encode("too short".getBytes()));
 
@@ -272,7 +233,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadEncryptedSession_withTruncatedCiphertext_throwsException() throws Exception {
+    void rejectsTruncatedSessions() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
 
         JsonObject session = new JsonObject();
@@ -290,7 +251,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadEncryptedSession_withModifiedCiphertext_throwsException() throws Exception {
+    void rejectsModifiedSessions() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.put("token", "value");
@@ -307,7 +268,7 @@ class EncryptorTest {
     // GCM
 
     @Test
-    void saveEncryptedSession_usesRandomIv() throws Exception {
+    void theSameSessionNeverEncryptsToTheSameBytes() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.put("token", "value");
@@ -323,7 +284,7 @@ class EncryptorTest {
     // Permissions
 
     @Test
-    void createdFiles_areOnlyAccessibleByOwner() throws Exception {
+    void onlyTheOwnerCanAccessCreatedFiles() throws Exception {
         assumeTrue(isPosix());
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         Encryptor.saveEncryptedSession(new JsonObject(), key, sessionFile, eventBus);
@@ -333,7 +294,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadOrCreateMasterKey_tightensExistingPermissions() throws Exception {
+    void existingMasterKeysGetTighterPermissions() throws Exception {
         assumeTrue(isPosix());
         Files.write(keyFile, new byte[32]);
         Files.setPosixFilePermissions(keyFile, PosixFilePermissions.fromString("rw-r--r--"));
@@ -344,7 +305,7 @@ class EncryptorTest {
     }
 
     @Test
-    void loadOrCreateMasterKey_withInvalidLength_throwsException() throws Exception {
+    void rejectsMasterKeysWithTheWrongLength() throws Exception {
         Files.write(keyFile, new byte[7]);
 
         assertThrows(GeneralSecurityException.class, () -> Encryptor.loadOrCreateMasterKey(keyFile, eventBus));
@@ -353,7 +314,7 @@ class EncryptorTest {
     // Legacy
 
     @Test
-    void loadEncryptedSession_readsAndMigratesLegacyFormat() throws Exception {
+    void legacySessionsAreReadAndMigrated() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.put("token", "legacy-value");
@@ -367,7 +328,7 @@ class EncryptorTest {
     }
 
     @Test
-    void migrateSession_migratesOnlyLegacyFiles() throws Exception {
+    void onlyLegacySessionsAreMigrated() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.put("k", "v");

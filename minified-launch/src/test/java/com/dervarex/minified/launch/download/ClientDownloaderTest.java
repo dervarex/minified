@@ -23,7 +23,7 @@ class ClientDownloaderTest {
     final GlobalListeners listeners = new GlobalListeners();
 
     @Test
-    void shouldDownloadClientJarSuccessfully() throws Exception {
+    void downloadsTheClientJar() throws Exception {
         Path clientJar = tempDir.resolve("client.jar");
 
         ClientDownloader downloader = new ClientDownloader();

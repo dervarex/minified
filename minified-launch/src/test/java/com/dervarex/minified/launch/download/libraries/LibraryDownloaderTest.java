@@ -17,7 +17,7 @@ class LibraryDownloaderTest {
     Path tempDir;
 
     @Test
-    void shouldDownloadLibrariesSuccessfully() throws Exception {
+    void downloadsTheLibraries() throws Exception {
         Path libsDir = tempDir.resolve("libs");
 
         LibraryDownloader downloader = new LibraryDownloader(10);

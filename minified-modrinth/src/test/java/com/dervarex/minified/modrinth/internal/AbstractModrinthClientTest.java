@@ -54,10 +54,6 @@ class AbstractModrinthClientTest {
         public JsonArray callReadJsonArray(String json) {
             return readJsonArray(json);
         }
-
-        public static String callEncode(String value) {
-            return encode(value);
-        }
     }
 
     private Modrinth modrinth() {
@@ -65,26 +61,26 @@ class AbstractModrinthClientTest {
     }
 
     @Test
-    void buildUrl_addsLeadingSlash() {
+    void urlsGetAMissingLeadingSlash() {
         TestClient client = new TestClient(modrinth(), "");
         assertEquals("http://test/path", client.callBuildUrl("path", Map.of()));
     }
 
     @Test
-    void buildUrl_keepsLeadingSlash() {
+    void urlsKeepTheirLeadingSlash() {
         TestClient client = new TestClient(modrinth(), "");
         assertEquals("http://test/path", client.callBuildUrl("/path", Map.of()));
     }
 
     @Test
-    void buildUrl_appendsQuery() {
+    void urlsEndWithTheQuery() {
         TestClient client = new TestClient(modrinth(), "");
         String url = client.callBuildUrl("/path", Map.of("a", "1"));
         assertEquals("http://test/path?a=1", url);
     }
 
     @Test
-    void buildUrl_skipsNullQueryValues() {
+    void urlsLeaveOutNullQueryValues() {
         TestClient client = new TestClient(modrinth(), "");
         Map<String, String> query = new java.util.LinkedHashMap<>();
         query.put("a", null);
@@ -94,97 +90,92 @@ class AbstractModrinthClientTest {
     }
 
     @Test
-    void buildUrl_encodesQuery() {
+    void urlsEncodeTheQuery() {
         TestClient client = new TestClient(modrinth(), "");
         String url = client.callBuildUrl("/path", Map.of("q", "hello world"));
         assertEquals("http://test/path?q=hello+world", url);
     }
 
     @Test
-    void buildUrl_handlesNullPath() {
+    void nullPathsLeadToTheRoot() {
         TestClient client = new TestClient(modrinth(), "");
         assertEquals("http://test/", client.callBuildUrl(null, Map.of()));
     }
 
     @Test
-    void query_returnsEmptyMapForNoArgs() {
+    void noArgumentsMakeAnEmptyQuery() {
         TestClient client = new TestClient(modrinth(), "");
         assertTrue(client.callQuery().isEmpty());
     }
 
     @Test
-    void query_throwsForOddArgs() {
+    void queriesNeedAValueForEveryKey() {
         TestClient client = new TestClient(modrinth(), "");
         assertThrows(IllegalArgumentException.class, () -> client.callQuery("key"));
     }
 
     @Test
-    void query_skipsNullKeysAndValues() {
+    void queriesSkipNullKeysAndValues() {
         TestClient client = new TestClient(modrinth(), "");
         Map<String, String> result = client.callQuery("a", "1", null, "2", "b", null);
         assertEquals(Map.of("a", "1"), result);
     }
 
     @Test
-    void encode_encodesSpaces() {
-        assertEquals("hello+world", TestClient.callEncode("hello world"));
-    }
-
-    @Test
-    void readJsonObject_parsesValidJson() {
+    void readsJsonObjects() {
         TestClient client = new TestClient(modrinth(), "");
         JsonObject obj = client.callReadJsonObject("{\"a\":1}");
         assertEquals(1, obj.getInt("a"));
     }
 
     @Test
-    void readJsonObject_throwsOnInvalidJson() {
+    void brokenJsonObjectsAreRejected() {
         TestClient client = new TestClient(modrinth(), "");
         assertThrows(ModrinthSerializationException.class, () -> client.callReadJsonObject("{bad}"));
     }
 
     @Test
-    void readJsonArray_parsesValidJson() {
+    void readsJsonArrays() {
         TestClient client = new TestClient(modrinth(), "");
         JsonArray arr = client.callReadJsonArray("[1,2]");
         assertEquals(2, arr.size());
     }
 
     @Test
-    void readJsonArray_throwsOnInvalidJson() {
+    void brokenJsonArraysAreRejected() {
         TestClient client = new TestClient(modrinth(), "");
         assertThrows(ModrinthSerializationException.class, () -> client.callReadJsonArray("[bad]"));
     }
 
     @Test
-    void getObject_returnsObject() {
+    void objectResponsesAreParsed() {
         TestClient client = new TestClient(modrinth(), "{\"a\":1}");
         JsonObject obj = client.getObject("/path");
         assertEquals(1, obj.getInt("a"));
     }
 
     @Test
-    void getArray_returnsArray() {
+    void arrayResponsesAreParsed() {
         TestClient client = new TestClient(modrinth(), "[1,2]");
         JsonArray arr = client.getArray("/path");
         assertEquals(2, arr.size());
     }
 
     @Test
-    void get_wrapsParserFailures() {
+    void parserFailuresBecomeSerializationExceptions() {
         TestClient client = new TestClient(modrinth(), "{\"x\":\"not a number\"}");
         assertThrows(ModrinthSerializationException.class, () -> client.get("/path", obj -> obj.getInt("x")));
     }
 
     @Test
-    void toJsonArray_escapesAndSkipsBlankValues() {
+    void jsonArraysEscapeValuesAndSkipBlankOnes() {
         assertEquals("[\"a\",\"b\\\"c\",\"d\\\\\"]", AbstractModrinthClient.toJsonArray("a", "", null, "b\"c", "d\\"));
         assertEquals("[]", AbstractModrinthClient.toJsonArray((String[]) null));
         assertEquals("[\"x\"]", AbstractModrinthClient.toJsonArray(List.of("x")));
     }
 
     @Test
-    void getList_parsesArray() {
+    void listResponsesAreParsedOneByOne() {
         TestClient client = new TestClient(modrinth(), "[{\"x\":1},{\"x\":2}]");
         List<JsonObject> list = client.getList("/path", Map.of(), obj -> obj);
         assertEquals(2, list.size());
@@ -193,7 +184,7 @@ class AbstractModrinthClientTest {
     }
 
     @Test
-    void getList_skipsNullElements() {
+    void listResponsesSkipNullElements() {
         TestClient client = new TestClient(modrinth(), "[{\"x\":1},null,{\"x\":2}]");
         List<JsonObject> list = client.getList("/path", Map.of(), obj -> obj);
         assertEquals(2, list.size());

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AbilitiesTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsUseMinecraftsDefaults() {
         Abilities abilities = Abilities.fromNbt(new NbtCompound());
 
         assertEquals(0.1f, abilities.getWalkSpeed());
@@ -19,7 +19,7 @@ class AbilitiesTest {
     }
 
     @Test
-    void testSaveAndLoadAbilities() {
+    void survivesSavingAndLoading() {
         Abilities original = new Abilities();
         original.setWalkSpeed(0.2f);
         original.setFlySpeed(0.1f);

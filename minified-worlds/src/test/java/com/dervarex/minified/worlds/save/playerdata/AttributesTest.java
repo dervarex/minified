@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AttributesTest {
 
     @Test
-    void testLoadAttributes() {
+    void readsIdAndBase() {
         NbtCompound entry = new NbtCompound();
         entry.setString("id", "minecraft:generic.max_health");
         entry.setDouble("base", 20.0);
@@ -24,7 +24,7 @@ class AttributesTest {
     }
 
     @Test
-    void testSaveAndLoadAttributes() {
+    void survivesSavingAndLoading() {
         Attributes original = new Attributes();
         Attributes.Attribute attribute = new Attributes.Attribute();
         attribute.id = "minecraft:generic.movement_speed";

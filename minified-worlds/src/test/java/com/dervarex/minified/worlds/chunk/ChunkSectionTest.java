@@ -66,7 +66,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testDefaultBlockIsSameEverywhere() {
+    void aSingleBlockPaletteFillsTheWholeSection() {
         ChunkSection section = singlePaletteSection((byte) 4, "minecraft:stone", "minecraft:plains");
         assertEquals(BlockState.of("minecraft:stone"), section.getBlock(0, 0, 0));
         assertEquals(BlockState.of("minecraft:stone"), section.getBlock(15, 15, 15));
@@ -74,14 +74,14 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testDefaultBiomeIsSameEverywhere() {
+    void aSingleBiomePaletteFillsTheWholeSection() {
         ChunkSection section = singlePaletteSection((byte) 0, "minecraft:air", "minecraft:desert");
         assertEquals("minecraft:desert", section.getBiome(0, 0, 0));
         assertEquals("minecraft:desert", section.predominantBiome());
     }
 
     @Test
-    void testCreateEmptySection() {
+    void emptySectionsAreAirInTheGivenBiome() {
         ChunkSection section = ChunkSection.createEmpty((byte) 2, "minecraft:forest");
         assertEquals(BlockState.of("minecraft:air"), section.getBlock(3, 5, 9));
         assertEquals("minecraft:forest", section.getBiome(3, 5, 9));
@@ -89,7 +89,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testSetSingleBlock() {
+    void settingABlockLeavesTheOthersAlone() {
         ChunkSection section = ChunkSection.createEmpty((byte) 0, "minecraft:plains");
         BlockState stone = BlockState.of("minecraft:stone");
 
@@ -101,7 +101,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testSetBlocksInCorners() {
+    void blocksInOppositeCornersDontGetMixedUp() {
         ChunkSection section = ChunkSection.createEmpty((byte) 0, "minecraft:plains");
         BlockState stone = BlockState.of("minecraft:stone");
         BlockState dirt = BlockState.of("minecraft:dirt");
@@ -115,7 +115,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testSetManyDifferentBlocks() {
+    void blocksSurviveWhenThePaletteOutgrowsFourBits() {
         ChunkSection section = ChunkSection.createEmpty((byte) 0, "minecraft:plains");
 
         // air (index 0) + 17 new block types = 18 total, forcing a repack past 4 bits (16 values)
@@ -132,7 +132,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testSetSameBlockMultipleTimes() {
+    void theSameBlockCanBeSetInSeveralSpots() {
         ChunkSection section = ChunkSection.createEmpty((byte) 0, "minecraft:plains");
         BlockState stone = BlockState.of("minecraft:stone");
 
@@ -146,7 +146,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testSetBiomeInOneSpot() {
+    void settingABiomeLeavesTheOthersAlone() {
         ChunkSection section = ChunkSection.createEmpty((byte) 0, "minecraft:plains");
 
         section.setBiome(0, 0, 0, "minecraft:desert");
@@ -157,7 +157,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testFindMainBiome() {
+    void theMostCommonBiomeIsThePredominantOne() {
         ChunkSection section = ChunkSection.createEmpty((byte) 0, "minecraft:plains");
         // there are 4x4x4=64 biome quadrants; overwrite some (48) with "desert"
         for (int by = 0; by < 4; by++) {
@@ -172,7 +172,7 @@ class ChunkSectionTest {
     }
 
     @Test
-    void testBlockPropertiesAreSaved() {
+    void readsBlockPropertiesFromThePalette() {
         NbtCompound raw = new NbtCompound();
         raw.setByte("Y", (byte) 0);
 

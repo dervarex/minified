@@ -29,27 +29,27 @@ class EntityDataTest {
     }
 
     @Test
-    void testEmptyEntityList() {
+    void emptyListsHaveNoEntities() {
         EntityData data = new EntityData(rootWithEntities());
         assertTrue(data.entities().isEmpty());
     }
 
     @Test
-    void testEntityWithHealthIsLivingEntity() {
+    void entitiesWithHealthAreLivingEntities() {
         EntityData data = new EntityData(rootWithEntities(livingEntity("minecraft:cow")));
         assertEquals(1, data.entities().size());
         assertInstanceOf(LivingEntity.class, data.entities().get(0));
     }
 
     @Test
-    void testEntityWithoutHealthIsNormalEntity() {
+    void entitiesWithoutHealthAreNotLivingEntities() {
         EntityData data = new EntityData(rootWithEntities(entity("minecraft:item")));
         assertEquals(1, data.entities().size());
         assertFalse(data.entities().get(0) instanceof LivingEntity);
     }
 
     @Test
-    void testAddEntity() {
+    void addedEntitiesEndUpInTheNbt() {
         EntityData data = new EntityData(rootWithEntities());
 
         Entity added = data.addEntity(livingEntity("minecraft:pig"));

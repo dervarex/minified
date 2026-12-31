@@ -23,7 +23,7 @@ class AssetDownloaderTest {
     final GlobalListeners listeners = new GlobalListeners();
 
     @Test
-    void shouldDownloadAssetsSuccessfully() throws Exception {
+    void downloadsTheAssets() throws Exception {
         Path assetsDir = tempDir.resolve("assets");
 
         AssetDownloader downloader = new AssetDownloader(10);

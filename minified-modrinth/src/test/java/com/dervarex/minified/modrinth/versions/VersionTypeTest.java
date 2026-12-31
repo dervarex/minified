@@ -7,34 +7,30 @@ import static org.junit.jupiter.api.Assertions.*;
 class VersionTypeTest {
 
     @Test
-    void fromApiValue_returnsEnum_whenMatch() {
+    void findsConstantsByTheirApiValue() {
         assertEquals(VersionType.RELEASE, VersionType.fromApiValue("release"));
         assertEquals(VersionType.BETA, VersionType.fromApiValue("beta"));
         assertEquals(VersionType.ALPHA, VersionType.fromApiValue("alpha"));
     }
 
     @Test
-    void fromApiValue_ignoresCase() {
+    void findsConstantsInAnyCase() {
         assertEquals(VersionType.RELEASE, VersionType.fromApiValue("RELEASE"));
     }
 
     @Test
-    void fromApiValue_returnsUnknown_whenNoMatch() {
+    void unknownValuesBecomeUnknown() {
         assertEquals(VersionType.UNKNOWN, VersionType.fromApiValue("nope"));
     }
 
     @Test
-    void fromApiValue_returnsNull_whenNull() {
+    void nullStaysNull() {
         assertNull(VersionType.fromApiValue(null));
     }
 
     @Test
-    void getApiValue_returnsValue() {
+    void apiValuesAreWhatModrinthExpects() {
         assertEquals("release", VersionType.RELEASE.getApiValue());
-    }
-
-    @Test
-    void getApiValue_returnsApiValue() {
         assertEquals("beta", VersionType.BETA.getApiValue());
     }
 }

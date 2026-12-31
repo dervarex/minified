@@ -23,17 +23,17 @@ class SkinModelTest {
             "CLASSIC, CLASSIC",
             "claSsIc, CLASSIC"
     })
-    void fromString_isCaseInsensitive(String input, SkinModel expected) {
+    void findsModelsInAnyCase(String input, SkinModel expected) {
         assertEquals(expected, SkinModel.fromString(input));
     }
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"not-a-model", "steve", "slim "})
-    void fromString_fallsBackToClassic_forNullOrUnknown(String input) {
+    void missingAndUnknownModelsAreClassic(String input) {
         assertEquals(SkinModel.CLASSIC, SkinModel.fromString(input));
     }
     @Test
-    void getDefault_returnsCorrectModel() {
+    void theUuidDecidesTheDefaultModel() {
         assertEquals(SkinModel.CLASSIC, SkinModel.getDefault(new UUID(0L, 0L)));
         assertEquals(SkinModel.SLIM, SkinModel.getDefault(new UUID(0L, 1L)));
     }

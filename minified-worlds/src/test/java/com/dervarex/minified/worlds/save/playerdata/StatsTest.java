@@ -8,20 +8,20 @@ import static org.junit.jupiter.api.Assertions.*;
 class StatsTest {
 
     @Test
-    void testLoadEmptyData() {
+    void emptyJsonMeansNoStats() {
         Stats stats = Stats.fromJson(new JsonObject());
         assertEquals(0, stats.getDataVersion());
         assertTrue(stats.getCategories().isEmpty());
     }
 
     @Test
-    void testLoadUnknownStatReturnsZero() {
+    void unknownStatsAreZero() {
         Stats stats = new Stats();
         assertEquals(0, stats.getStat("minecraft:custom", "minecraft:jump"));
     }
 
     @Test
-    void testSaveAndLoadStats() {
+    void survivesSavingAndLoading() {
         Stats original = new Stats();
         original.setDataVersion(3953);
         original.getCategories().put("minecraft:custom", new java.util.LinkedHashMap<>(

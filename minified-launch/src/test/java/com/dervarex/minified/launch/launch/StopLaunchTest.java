@@ -31,7 +31,7 @@ class StopLaunchTest {
     final GlobalListeners listeners = new GlobalListeners();
 
     @Test
-    void stopBeforeDownloading() {
+    void stoppingBeforeTheDownloadsCancelsTheLaunch() {
         LaunchConfiguration config = TestEnvironment.config(tempDir, listeners);
         AtomicInteger cancelled = new AtomicInteger();
         AtomicBoolean downloaded = new AtomicBoolean();
@@ -47,7 +47,7 @@ class StopLaunchTest {
     }
 
     @Test
-    void stopWhileDownloadingLibraries() throws IOException {
+    void stoppingWhileDownloadingLibrariesCancelsTheLaunch() throws IOException {
         LaunchConfiguration config = TestEnvironment.config(tempDir, listeners);
         AtomicInteger cancelled = new AtomicInteger();
         AtomicBoolean started = new AtomicBoolean();

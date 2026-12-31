@@ -5,7 +5,6 @@ import com.dervarex.minified.auth.user.MinecraftUUID;
 import com.dervarex.minified.utils.exceptions.HttpException;
 import com.dervarex.minified.utils.http.HttpUtil;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -66,8 +65,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin(account) returns skin with CLASSIC model and cape")
-    void fetchSkinAccountClassicWithCape() throws IOException, HttpException {
+    void accountSkinsWithoutAModelAreClassicAndKeepTheirCape() throws IOException, HttpException {
         String value = encodeTextures(
                 "http://textures.minecraft.net/texture/abc",
                 null,
@@ -89,8 +87,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin(UUID) detects SLIM model")
-    void fetchSkinUuidSlimModel() throws IOException, HttpException {
+    void detectsSlimSkinsByUuid() throws IOException, HttpException {
         String value = encodeTextures(
                 "http://textures.minecraft.net/texture/slim",
                 "slim",
@@ -111,8 +108,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin(String) accepts dashed UUID")
-    void fetchSkinStringAcceptsDashedUuid() throws IOException, HttpException {
+    void acceptsDashedUuidStrings() throws IOException, HttpException {
         String value = encodeTextures(
                 "http://textures.minecraft.net/texture/abc",
                 null,
@@ -128,8 +124,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin calls correct endpoint with undashed UUID")
-    void fetchSkinCallsCorrectEndpoint() throws IOException, HttpException {
+    void asksTheSessionServerWithAnUndashedUuid() throws IOException, HttpException {
         String value = encodeTextures("http://textures.minecraft.net/texture/abc", null, null);
 
         try (MockedStatic<HttpUtil> http = mockStatic(HttpUtil.class)) {
@@ -145,8 +140,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin returns null when properties are missing")
-    void fetchSkinNullPropertiesReturnsNull() throws IOException, HttpException {
+    void profilesWithoutPropertiesHaveNoSkin() throws IOException, HttpException {
         String json = "{\"id\":\"" + UUID_UNDASHED + "\",\"name\":\"Notch\"}";
 
         try (MockedStatic<HttpUtil> http = mockStatic(HttpUtil.class)) {
@@ -157,8 +151,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin returns null when no textures property exists")
-    void fetchSkinNoTexturesPropertyReturnsNull() throws IOException, HttpException {
+    void profilesWithoutATexturesPropertyHaveNoSkin() throws IOException, HttpException {
         String json = """
             {
               "id": "%s",
@@ -177,8 +170,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin returns null when SKIN url is missing")
-    void fetchSkinMissingSkinUrlReturnsNull() throws IOException, HttpException {
+    void skinsWithoutAUrlAreNull() throws IOException, HttpException {
         String decoded = "{\"textures\":{\"SKIN\":{}}}";
         String value = Base64.getEncoder()
                 .encodeToString(decoded.getBytes(StandardCharsets.UTF_8));
@@ -191,8 +183,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin returns null when textures object is missing")
-    void fetchSkinMissingTexturesObjectReturnsNull() throws IOException, HttpException {
+    void propertiesWithoutATexturesObjectHaveNoSkin() throws IOException, HttpException {
         String decoded = "{\"other\":\"value\"}";
         String value = Base64.getEncoder()
                 .encodeToString(decoded.getBytes(StandardCharsets.UTF_8));
@@ -205,8 +196,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin propagates IOException")
-    void fetchSkinPropagatesIOException() {
+    void networkErrorsArePassedOn() {
         try (MockedStatic<HttpUtil> http = mockStatic(HttpUtil.class)) {
             http.when(() -> HttpUtil.get(anyString()))
                     .thenThrow(new IOException("network down"));
@@ -216,8 +206,7 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("fetchSkin propagates HttpException")
-    void fetchSkinPropagatesHttpException() {
+    void httpErrorsArePassedOn() {
         HttpException rateLimited = new HttpException.Builder()
                 .status(429)
                 .statusMessage("Too Many Requests")
@@ -232,15 +221,13 @@ class SkinUtilTest {
     }
 
     @Test
-    @DisplayName("getDefaultModel(account) returns SkinModel.getDefault(UUID)")
-    void getDefaultModelAccount() {
+    void accountsGetTheDefaultModelOfTheirUuid() {
         SkinModel expected = SkinModel.getDefault(UUID_DASHED);
         assertEquals(expected, SkinUtil.getDefaultModel(account));
     }
 
     @Test
-    @DisplayName("getDefaultModel(UUID) returns SkinModel.getDefault(UUID)")
-    void getDefaultModelUuid() {
+    void uuidsGetTheirDefaultModel() {
         assertEquals(SkinModel.getDefault(UUID_DASHED), SkinUtil.getDefaultModel(UUID_DASHED));
     }
 }

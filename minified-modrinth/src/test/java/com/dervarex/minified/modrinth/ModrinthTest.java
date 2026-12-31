@@ -8,83 +8,83 @@ import static org.junit.jupiter.api.Assertions.*;
 class ModrinthTest {
 
     @Test
-    void connect_usesDefaultBaseUrl() {
+    void usesModrinthsUrlByDefault() {
         Modrinth modrinth = Modrinth.connect();
         assertEquals(Modrinth.DEFAULT_BASE_URL, modrinth.getBaseUrl());
     }
 
     @Test
-    void connect_withBaseUrl_usesGivenUrl() {
+    void usesTheGivenBaseUrl() {
         Modrinth modrinth = Modrinth.connect("http://test");
         assertEquals("http://test", modrinth.getBaseUrl());
     }
 
     @Test
-    void connect_trimsBaseUrl() {
+    void trimsTheBaseUrl() {
         Modrinth modrinth = Modrinth.connect("  http://test  ");
         assertEquals("http://test", modrinth.getBaseUrl());
     }
 
     @Test
-    void connect_removesTrailingSlashes() {
+    void removesTrailingSlashesFromTheBaseUrl() {
         Modrinth modrinth = Modrinth.connect("http://test///");
         assertEquals("http://test", modrinth.getBaseUrl());
     }
 
     @Test
-    void connect_throws_whenBaseUrlNull() {
+    void refusesANullBaseUrl() {
         assertThrows(NullPointerException.class, () -> Modrinth.connect((String) null));
     }
 
     @Test
-    void connect_throws_whenBaseUrlBlank() {
+    void refusesABlankBaseUrl() {
         assertThrows(IllegalArgumentException.class, () -> Modrinth.connect("   "));
     }
 
     @Test
-    void connect_postsToTheGlobalEventBus() {
+    void postsToTheGlobalEventBusByDefault() {
         assertSame(EventBus.global(), Modrinth.connect("http://test").getEventBus());
     }
 
     @Test
     @SuppressWarnings("removal")
-    void connect_throws_whenEventBusNull() {
+    void refusesANullEventBus() {
         assertThrows(NullPointerException.class, () -> Modrinth.connect("http://test", null));
     }
 
     @Test
     @SuppressWarnings("removal")
-    void connect_usesGivenEventBus() {
+    void usesTheGivenEventBus() {
         EventBus eventBus = new EventBus();
         assertSame(eventBus, Modrinth.connect("http://test", eventBus).getEventBus());
     }
 
     @Test
-    void projects_returnsClient() {
+    void hasAProjectsClient() {
         Modrinth modrinth = Modrinth.connect("http://test");
         assertNotNull(modrinth.projects());
     }
 
     @Test
-    void versions_returnsClient() {
+    void hasAVersionsClient() {
         Modrinth modrinth = Modrinth.connect("http://test");
         assertNotNull(modrinth.versions());
     }
 
     @Test
-    void tags_returnsClient() {
+    void hasATagsClient() {
         Modrinth modrinth = Modrinth.connect("http://test");
         assertNotNull(modrinth.tags());
     }
 
     @Test
-    void users_returnsClient() {
+    void hasAUsersClient() {
         Modrinth modrinth = Modrinth.connect("http://test");
         assertNotNull(modrinth.users());
     }
 
     @Test
-    void teams_returnsClient() {
+    void hasATeamsClient() {
         Modrinth modrinth = Modrinth.connect("http://test");
         assertNotNull(modrinth.teams());
     }

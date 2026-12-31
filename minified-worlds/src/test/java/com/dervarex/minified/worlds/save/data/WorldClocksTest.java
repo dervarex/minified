@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WorldClocksTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingDataMeansNoClocks() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("DataVersion", 1);
         WorldClocks clocks = WorldClocks.fromNbt(nbt);
@@ -17,7 +17,7 @@ class WorldClocksTest {
     }
 
     @Test
-    void testLoadSkipsInvalidData() {
+    void skipsClocksWithoutTicks() {
         NbtCompound withoutTicks = new NbtCompound();
         withoutTicks.setString("unrelated", "value");
         NbtCompound data = new NbtCompound();
@@ -32,7 +32,7 @@ class WorldClocksTest {
     }
 
     @Test
-    void testSaveAndLoadWorldClocks() {
+    void survivesSavingAndLoading() {
         WorldClocks original = new WorldClocks();
         original.setDataVersion(3953);
         original.getClocks().put("minecraft:overworld", 1234L);
@@ -44,7 +44,7 @@ class WorldClocksTest {
     }
 
     @Test
-    void testSaveTwiceMatches() {
+    void savingAgainWritesTheSame() {
         WorldClocks original = new WorldClocks();
         original.getClocks().put("minecraft:the_nether", 42L);
 

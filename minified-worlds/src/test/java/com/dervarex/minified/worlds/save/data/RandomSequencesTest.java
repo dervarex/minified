@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RandomSequencesTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingDataMeansNoSequences() {
         com.dervarex.minified.utils.nbt.tag.NbtCompound nbt = new com.dervarex.minified.utils.nbt.tag.NbtCompound();
         nbt.setInt("DataVersion", 1);
         RandomSequences result = RandomSequences.fromNbt(nbt);
@@ -16,7 +16,7 @@ class RandomSequencesTest {
     }
 
     @Test
-    void testAddAndRemoveSequence() {
+    void sequencesCanBeAddedAndRemoved() {
         RandomSequences sequences = new RandomSequences();
         sequences.putSequence("minecraft:trial_key", new long[]{1, 2, 3});
 
@@ -27,7 +27,7 @@ class RandomSequencesTest {
     }
 
     @Test
-    void testSaveAndLoadRandomSequences() {
+    void survivesSavingAndLoading() {
         RandomSequences original = new RandomSequences();
         original.setDataVersion(3953);
         original.setSalt(42);

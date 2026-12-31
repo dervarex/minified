@@ -28,7 +28,7 @@ class VersionSupportTest {
     final GlobalListeners listeners = new GlobalListeners();
 
     @Test
-    void launchHeadless() throws IOException {
+    void reachesTheMainMenu() throws IOException {
         String loader = System.getProperty("matrix.loader", "vanilla");
         String mcVersion = System.getProperty("matrix.mcVersion", "1.21.11");
 

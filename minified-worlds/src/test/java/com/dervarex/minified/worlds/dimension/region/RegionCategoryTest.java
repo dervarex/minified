@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RegionCategoryTest {
 
     @Test
-    void testFolderStructureIsCorrect() {
+    void categoriesUseMinecraftsFolderNames() {
         assertEquals("region", RegionCategory.REGION.folderName);
         assertEquals("poi", RegionCategory.POI.folderName);
         assertEquals("entities", RegionCategory.ENTITIES.folderName);

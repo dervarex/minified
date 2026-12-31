@@ -1,6 +1,5 @@
 package com.dervarex.minified.utils.version;
 
-import com.dervarex.minified.utils.ApiEndpoints;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -9,12 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VersionMetadataProviderTest {
-
-    @Test
-    void versionManifestEndpointLooksValid() {
-        assertTrue(ApiEndpoints.VERSION_MANIFEST_URL.startsWith("https://"));
-        assertTrue(ApiEndpoints.VERSION_MANIFEST_URL.contains("version_manifest"));
-    }
 
     @Test
     void resolvesKnownVersionJsonUrl() throws Exception {

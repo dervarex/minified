@@ -49,19 +49,19 @@ class WorldSaveTest {
     }
 
     @Test
-    void testInitWithMissingDirectoryFails(@TempDir Path dir) {
+    void missingFoldersAreNotAWorld(@TempDir Path dir) {
         Path missing = dir.resolve("no-such-world");
         assertThrows(InvalidWorldException.class, () -> new WorldSave(missing));
     }
 
     @Test
-    void testInitWithMissingLevelDatFails(@TempDir Path dir) throws IOException {
+    void foldersWithoutALevelDatAreNotAWorld(@TempDir Path dir) throws IOException {
         Path worldDir = Files.createDirectories(dir.resolve("world"));
         assertThrows(InvalidWorldException.class, () -> new WorldSave(worldDir));
     }
 
     @Test
-    void testInitWithBrokenLevelDatFails(@TempDir Path dir) throws IOException {
+    void brokenLevelDatFailsToLoad(@TempDir Path dir) throws IOException {
         Path worldDir = Files.createDirectories(dir.resolve("world"));
         Files.writeString(worldDir.resolve("level.dat"), "not nbt");
 
@@ -70,7 +70,7 @@ class WorldSaveTest {
     }
 
     @Test
-    void testLoadWorldSave(@TempDir Path dir) throws IOException {
+    void readsTheLevelDat(@TempDir Path dir) throws IOException {
         Level level = minimalLevel();
         Path worldDir = buildWorld(dir.resolve("world"), level);
 
@@ -82,7 +82,7 @@ class WorldSaveTest {
     }
 
     @Test
-    void testLoadWorldSaveWithoutOptionalData(@TempDir Path dir) throws IOException {
+    void missingDataFilesAreEmpty(@TempDir Path dir) throws IOException {
         Path worldDir = buildWorld(dir.resolve("world"), minimalLevel());
 
         WorldSave save = new WorldSave(worldDir);
@@ -92,7 +92,7 @@ class WorldSaveTest {
     }
 
     @Test
-    void testSaveWorldSave(@TempDir Path dir) throws IOException {
+    void savingKeepsTheOldLevelDatAsBackup(@TempDir Path dir) throws IOException {
         Path worldDir = buildWorld(dir.resolve("world"), minimalLevel());
         WorldSave save = new WorldSave(worldDir);
 

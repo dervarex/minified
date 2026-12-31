@@ -48,7 +48,7 @@ class ChunkTest {
     }
 
     @Test
-    void testLoadChunkAndSkipInvalidSections() {
+    void skipsInvalidSections() {
         NbtCompound bogus = new NbtCompound();
         bogus.setByte("Y", (byte) 9);
 
@@ -60,21 +60,21 @@ class ChunkTest {
     }
 
     @Test
-    void testGetBlockInMissingSectionReturnsAir() {
+    void missingSectionsAreAir() {
         Chunk chunk = chunkWithSections(0, 0, sectionNbt(0, "minecraft:stone", "minecraft:plains"));
         // Section at y=200 does not exist, return air
         assertEquals(BlockState.of("minecraft:air"), chunk.getBlock(0, 200, 0));
     }
 
     @Test
-    void testSetBlockInExistingSection() {
+    void blocksCanBeChangedInExistingSections() {
         Chunk chunk = chunkWithSections(0, 0, sectionNbt(0, "minecraft:stone", "minecraft:plains"));
         chunk.setBlock(1, 1, 1, BlockState.of("minecraft:dirt"));
         assertEquals(BlockState.of("minecraft:dirt"), chunk.getBlock(1, 1, 1));
     }
 
     @Test
-    void testSetBlockInMissingSection() {
+    void settingABlockCreatesTheMissingSection() {
         Chunk chunk = chunkWithSections(0, 0);
         chunk.setBlock(5, 5, 5, BlockState.of("minecraft:stone"));
         assertEquals(BlockState.of("minecraft:stone"), chunk.getBlock(5, 5, 5));
@@ -83,27 +83,27 @@ class ChunkTest {
     }
 
     @Test
-    void testCreateSectionFailsIfAlreadyExists() {
+    void refusesToCreateASectionThatAlreadyExists() {
         Chunk chunk = chunkWithSections(0, 0, sectionNbt(0, "minecraft:stone", "minecraft:plains"));
         assertThrows(IllegalStateException.class, () -> chunk.createSection(0, "minecraft:plains"));
     }
 
     @Test
-    void testCreateSectionWithCustomBiome() {
+    void newSectionsUseTheGivenBiome() {
         Chunk chunk = chunkWithSections(0, 0, sectionNbt(0, "minecraft:stone", "minecraft:desert"));
         ChunkSection created = chunk.createSection(1, "minecraft:swamp");
         assertEquals("minecraft:swamp", created.predominantBiome());
     }
 
     @Test
-    void testCreateSectionCopiesBiomeFromNeighbor() {
+    void newSectionsCopyTheBiomeOfTheirNeighbor() {
         Chunk chunk = chunkWithSections(0, 0, sectionNbt(0, "minecraft:stone", "minecraft:desert"));
         ChunkSection created = chunk.createSection(1, null);
         assertEquals("minecraft:desert", created.predominantBiome());
     }
 
     @Test
-    void testCreateSectionUsesMajorityBiome() {
+    void newSectionsUseTheBiomeBothNeighborsShare() {
         Chunk chunk = chunkWithSections(0, 0,
                 sectionNbt(0, "minecraft:stone", "minecraft:desert"),
                 sectionNbt(2, "minecraft:stone", "minecraft:desert"));
@@ -112,7 +112,7 @@ class ChunkTest {
     }
 
     @Test
-    void testCreateSectionFindsNearestBiome() {
+    void newSectionsUseTheNearestBiomeWithoutDirectNeighbors() {
         Chunk chunk = chunkWithSections(0, 0, sectionNbt(5, "minecraft:stone", "minecraft:jungle"));
         // Find nearest biome (from section 5)
         ChunkSection created = chunk.createSection(1, null);
@@ -120,7 +120,7 @@ class ChunkTest {
     }
 
     @Test
-    void testCreateSectionDefaultsToPlains() {
+    void newSectionsArePlainsInAnEmptyChunk() {
         Chunk chunk = chunkWithSections(0, 0);
         ChunkSection created = chunk.createSection(0, null);
         assertEquals("minecraft:plains", created.predominantBiome());

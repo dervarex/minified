@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WanderingTraderTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingFieldsAreNull() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("DataVersion", 1);
 
@@ -19,7 +19,7 @@ class WanderingTraderTest {
     }
 
     @Test
-    void testSaveWithoutOptionalFields() {
+    void unsetFieldsAreNotWritten() {
         WanderingTrader trader = new WanderingTrader();
         trader.setDataVersion(1);
 
@@ -31,7 +31,7 @@ class WanderingTraderTest {
     }
 
     @Test
-    void testSaveAndLoadWanderingTrader() {
+    void survivesSavingAndLoading() {
         WanderingTrader original = new WanderingTrader();
         original.setDataVersion(3953);
         original.setSpawnChance(25);

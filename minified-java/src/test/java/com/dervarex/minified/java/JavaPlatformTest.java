@@ -12,13 +12,13 @@ class JavaPlatformTest {
     }
 
     @Test
-    void isAtLeast_returnsTrue_whenSameAsCurrentMajor() {
+    void theCurrentVersionIsAtLeastItself() {
         int current = JavaPlatform.majorVersion();
         assertTrue(JavaPlatform.isAtLeast(current));
     }
 
     @Test
-    void isAtLeast_returnsTrue_whenLowerThanCurrentMajor() {
+    void theCurrentVersionIsAtLeastAnOlderOne() {
         int current = JavaPlatform.majorVersion();
         if (current > 0) {
             assertTrue(JavaPlatform.isAtLeast(current - 1));
@@ -26,7 +26,7 @@ class JavaPlatformTest {
     }
 
     @Test
-    void isAtLeast_returnsFalse_whenHigherThanCurrentMajor() {
+    void theCurrentVersionIsNotAtLeastANewerOne() {
         int current = JavaPlatform.majorVersion();
         assertFalse(JavaPlatform.isAtLeast(current + 1));
     }

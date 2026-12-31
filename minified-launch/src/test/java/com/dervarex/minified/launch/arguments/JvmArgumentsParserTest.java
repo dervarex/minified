@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class JvmArgumentsParserTest {
 
     @Test
-    void parseReplacesMemoryArgumentsAndPreservesRegularArgs() {
+    void replacesMemoryArgumentsAndKeepsTheRest() {
         JsonArray jvm = new JsonArray();
         jvm.add(new JsonString("-Xms256M"));
         jvm.add(new JsonString("-Xmx2G"));
@@ -29,7 +29,7 @@ class JvmArgumentsParserTest {
     }
 
     @Test
-    void parseHonorsRulesForCurrentOperatingSystem() {
+    void includesValuesForTheCurrentOs() {
         JsonArray rules = new JsonArray();
         rules.add(new JsonObject(Map.of(
                 "action", new JsonString("allow"),
@@ -50,7 +50,7 @@ class JvmArgumentsParserTest {
     }
 
     @Test
-    void parseSkipsEntriesWhenRulesDoNotMatch() {
+    void skipsValuesForOtherSystems() {
         JsonArray rules = new JsonArray();
         rules.add(new JsonObject(Map.of(
                 "action", new JsonString("allow"),
@@ -71,7 +71,7 @@ class JvmArgumentsParserTest {
     }
 
     @Test
-    void parseIgnoresNonStringAndNonObjectEntries() {
+    void ignoresEntriesThatAreNoStringOrObject() {
         JsonArray jvm = new JsonArray();
         jvm.add(new JsonNumber(BigDecimal.ONE));
         jvm.add(new JsonString("-Dvalid=true"));
@@ -82,7 +82,7 @@ class JvmArgumentsParserTest {
     }
 
     @Test
-    void parseFlattensArrayValues() {
+    void flattensArrayValues() {
         JsonArray jvm = json("""
                 [{ "value": ["-Xss1M", "-Dfoo=bar"] }]
                 """);
@@ -91,7 +91,7 @@ class JvmArgumentsParserTest {
     }
 
     @Test
-    void parseRespectsOsVersionRanges() {
+    void respectsOsVersionRanges() {
         JsonArray jvm = json("""
                 [
                   { "rules": [{ "action": "allow", "os": { "versionRange": { "min": "0" } } }], "value": "-Dold.enough=true" },
@@ -103,7 +103,7 @@ class JvmArgumentsParserTest {
     }
 
     @Test
-    void parseReadsDefaultUserJvmFromObjects() {
+    void readsTheDefaultUserJvmArguments() {
         JsonObject arguments = new JsonFile("""
                 { "default-user-jvm": [{ "value": ["-Xmx2G", "-XX:+UseZGC"] }] }
                 """).asObject();

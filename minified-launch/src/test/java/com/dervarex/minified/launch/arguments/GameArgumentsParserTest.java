@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GameArgumentsParserTest {
 
     @Test
-    void parseReplacesVariablesInPlainStringEntries() {
+    void replacesVariablesInPlainStrings() {
         JsonArray arguments = new JsonArray();
         arguments.add(new JsonString("--username"));
         arguments.add(new JsonString("${auth_player_name}"));
@@ -29,7 +29,7 @@ class GameArgumentsParserTest {
     }
 
     @Test
-    void parseIncludesFeatureGatedValuesWhenFeatureMatches() {
+    void includesValuesWhenTheirFeatureMatches() {
         JsonArray rules = new JsonArray();
         rules.add(new JsonObject(Map.of(
                 "action", new JsonString("allow"),
@@ -56,7 +56,7 @@ class GameArgumentsParserTest {
     }
 
     @Test
-    void parseSkipsFeatureGatedValuesWhenFeatureDoesNotMatch() {
+    void skipsValuesWhenTheirFeatureDoesNotMatch() {
         JsonArray rules = new JsonArray();
         rules.add(new JsonObject(Map.of(
                 "action", new JsonString("allow"),
@@ -79,7 +79,7 @@ class GameArgumentsParserTest {
     }
 
     @Test
-    void parseHonorsOsRules() {
+    void includesValuesForTheCurrentOs() {
         JsonArray rules = new JsonArray();
         rules.add(new JsonObject(Map.of(
                 "action", new JsonString("allow"),
@@ -98,7 +98,7 @@ class GameArgumentsParserTest {
     }
 
     @Test
-    void parseDropsClientIdAndXuidTogetherWithTheirValues() {
+    void dropsClientIdAndXuidTogetherWithTheirValues() {
         List<String> parsed = GameArgumentsParser.parse(
                 json("[\"--clientId\", \"${clientid}\", \"--xuid\", \"${auth_xuid}\", \"--version\", \"1.21.11\"]"),
                 Map.of("clientid", "secret", "auth_xuid", "also-secret"),
@@ -109,7 +109,7 @@ class GameArgumentsParserTest {
     }
 
     @Test
-    void parseReplacesMissingValuesWithNothing() {
+    void replacesMissingValuesWithNothing() {
         Map<String, String> variables = new HashMap<>();
         variables.put("auth_session", null);
 
@@ -117,7 +117,7 @@ class GameArgumentsParserTest {
     }
 
     @Test
-    void parseLetsDisallowOverrideAnEarlierAllow() {
+    void disallowOverridesAnEarlierAllow() {
         JsonArray arguments = json("""
                 [{
                   "rules": [

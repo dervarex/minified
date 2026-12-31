@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class StopWatchesTest {
 
     @Test
-    void testLoadStopwatches() {
+    void readsStopwatches() {
         NbtCompound stopwatches = new NbtCompound();
         stopwatches.setLong("minecraft:example", 100L);
         NbtCompound data = new NbtCompound();
@@ -23,7 +23,7 @@ class StopWatchesTest {
     }
 
     @Test
-    void testLoadEmptyData() {
+    void missingDataMeansNoStopwatches() {
         NbtCompound nbt = new NbtCompound();
         nbt.setInt("DataVersion", 1);
         StopWatches result = StopWatches.fromNbt(nbt);
@@ -31,7 +31,7 @@ class StopWatchesTest {
     }
 
     @Test
-    void testSaveAndLoadStopwatches() {
+    void survivesSavingAndLoading() {
         StopWatches watches = new StopWatches();
         watches.getStopwatches().put("minecraft:example", 100L);
 
@@ -46,7 +46,7 @@ class StopWatchesTest {
     }
 
     @Test
-    void testSaveLargeNumbers() {
+    void hugeTimesSurviveSavingAndLoading() {
         StopWatches watches = new StopWatches();
         watches.getStopwatches().put("minecraft:example", Long.MAX_VALUE);
 

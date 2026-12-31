@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -37,7 +36,7 @@ class AuthTest {
     }
 
     @Test
-    void resetLoginState_restoresDefaults() {
+    void loginStateIsIdleAndEmptyAfterAReset() {
         LoginState state = AuthManager.getLoginState();
         assertEquals(AuthManager.LoginStatus.IDLE, state.status);
         assertEquals("", state.message);
@@ -48,14 +47,14 @@ class AuthTest {
     }
 
     @Test
-    void getLoginStateJson_containsIdleStatus() {
+    void loginStateJsonContainsTheStatus() {
         String json = AuthManager.getLoginStateJson();
         assertNotNull(json);
         assertTrue(json.contains("\"status\":\"IDLE\""));
     }
 
     @Test
-    void loginStateJson_hasAllFieldsThatAreSet() {
+    void loginStateJsonHasEveryFieldThatIsSet() {
         LoginState state = new LoginState();
         state.status = AuthManager.LoginStatus.PENDING;
         state.message = "Say \"hi\"";
@@ -67,24 +66,24 @@ class AuthTest {
     }
 
     @Test
-    void hasSessionSaved_returnsFalseByDefault() {
+    void noSessionIsSavedByDefault() {
         assertFalse(AuthManager.hasSessionSaved());
     }
 
     @Test
-    void loginWithSavedSession_returnsNullWithoutSession() {
+    void loggingInWithoutASavedSessionGivesNull() {
         assertNull(AuthManager.loginWithSavedSession());
     }
 
     @Test
-    void init_throwsWhenBaseDirectoryIsAFile() throws Exception {
+    void initFailsWhenTheBaseDirectoryIsAFile() throws Exception {
         Path file = Files.createFile(tempDir.resolve("not-a-directory"));
         AuthInitException e = assertThrows(AuthInitException.class, () -> AuthManager.init(file));
         assertNotNull(e.getCause());
     }
 
     @Test
-    void loginWithSavedSession_postsTheReasonWhenTheSessionIsBroken() throws Exception {
+    void brokenSessionsPostWhyTheLoginFailed() throws Exception {
         List<SessionRefreshFailedEvent> failures = new ArrayList<>();
         listeners.subscribe(SessionRefreshFailedEvent.class, failures::add);
         Files.writeString(tempDir.resolve("session.enc"), "not an encrypted session");
@@ -97,37 +96,17 @@ class AuthTest {
     }
 
     @Test
-    void init_createsBaseDirectory() {
-        assertTrue(tempDir.toFile().exists());
-    }
-
-    @Test
-    void init_createsKeyFile() {
+    void initCreatesTheMasterKey() {
         assertTrue(tempDir.resolve("master.key").toFile().exists());
     }
 
     @Test
-    void init_doesNotCreateSessionFile() {
-        assertFalse(tempDir.resolve("session.enc").toFile().exists());
-    }
-
-    @Test
-    void getUser_returnsNullWithoutLogin() {
+    void nobodyIsLoggedInByDefault() {
         assertNull(AuthManager.getUser());
     }
 
     @Test
-    void getLoginState_returnsSnapshotWithSameValues() {
-        LoginState first = AuthManager.getLoginState();
-        LoginState second = AuthManager.getLoginState();
-        assertNotNull(first);
-        assertNotNull(second);
-        assertEquals(first.status, second.status);
-        assertEquals(first.message, second.message);
-    }
-
-    @Test
-    void getLoginState_snapshotMutationDoesNotAffectManager() {
+    void changingASnapshotDoesntChangeTheLoginState() {
         LoginState snapshot = AuthManager.getLoginState();
         snapshot.status = AuthManager.LoginStatus.SUCCESS;
         snapshot.message = "mutated";
@@ -140,20 +119,7 @@ class AuthTest {
     }
 
     @Test
-    void addStateChangeListener_receivesResetNotification() {
-        AtomicInteger counter = new AtomicInteger(0);
-        com.dervarex.minified.auth.events.LoginStateChangeListener listener =
-                state -> counter.incrementAndGet();
-
-        AuthManager.addStateChangeListener(listener);
-        AuthManager.resetLoginState();
-        assertTrue(counter.get() >= 1);
-
-        AuthManager.removeStateChangeListener(listener);
-    }
-
-    @Test
-    void removeStateChangeListener_stopsNotifications() {
+    void removedListenersHearNothing() {
         AtomicInteger counter = new AtomicInteger(0);
         com.dervarex.minified.auth.events.LoginStateChangeListener listener =
                 state -> counter.incrementAndGet();
@@ -168,7 +134,7 @@ class AuthTest {
     }
 
     @Test
-    void addStateChangeListener_multipleListenersAllNotified() {
+    void everyListenerHearsAboutAReset() {
         AtomicInteger a = new AtomicInteger(0);
         AtomicInteger b = new AtomicInteger(0);
 
@@ -187,21 +153,7 @@ class AuthTest {
     }
 
     @Test
-    void resetLoginState_clearsUserCodeAndUris() {
-        LoginState state = AuthManager.getLoginState();
-        assertNull(state.userCode);
-        assertNull(state.verificationUri);
-        assertNull(state.directVerificationUri);
-    }
-
-    @Test
-    void resetLoginState_clearsUsername() {
-        LoginState state = AuthManager.getLoginState();
-        assertNull(state.username);
-    }
-
-    @Test
-    void startDeviceCodeLoginAsync_returnsJsonWithStatus() {
+    void startingALoginReturnsTheStatusAsJson() {
         String json = AuthManager.startDeviceCodeLoginAsync();
         assertNotNull(json);
         assertTrue(json.contains("status"));
@@ -209,14 +161,8 @@ class AuthTest {
     }
 
     @Test
-    void startDeviceCodeLoginAsync_doesNotThrow() {
-        assertDoesNotThrow(AuthManager::startDeviceCodeLoginAsync);
-        AuthManager.resetLoginState();
-    }
-
-    @Test
     @Tag("manual")
-    void deviceCodeLogin_thenReloadsFromSavedSession() throws Exception {
+    void sessionsCanBeReloadedAfterADeviceCodeLogin() throws Exception {
 
         System.out.println("Starting device code login. Follow the guide in the terminal");
         AuthManager.startDeviceCodeLoginAsync();

@@ -16,13 +16,13 @@ class EntityTest {
     }
 
     @Test
-    void testReadId() {
+    void readsTheId() {
         Entity entity = new Entity(base("minecraft:cow"));
         assertEquals("minecraft:cow", entity.id());
     }
 
     @Test
-    void testSetAndGetUuid() {
+    void keepsTheUuidThatWasSet() {
         Entity entity = new Entity(base("minecraft:cow"));
         UUID uuid = UUID.fromString("01234567-89ab-cdef-0123-456789abcdef");
 
@@ -32,7 +32,7 @@ class EntityTest {
     }
 
     @Test
-    void testSetAndGetPosAndMotion() {
+    void keepsThePositionAndMotionThatWereSet() {
         Entity entity = new Entity(base("minecraft:cow"));
 
         entity.setPos(1.5, 64.0, -2.5);
@@ -43,7 +43,7 @@ class EntityTest {
     }
 
     @Test
-    void testSetAndGetRotation() {
+    void keepsTheRotationThatWasSet() {
         Entity entity = new Entity(base("minecraft:cow"));
 
         entity.setRotation(90.0f, 45.0f);
@@ -52,7 +52,7 @@ class EntityTest {
     }
 
     @Test
-    void testSetAndGetBasicStats() {
+    void keepsTheStatsThatWereSet() {
         Entity entity = new Entity(base("minecraft:cow"));
 
         entity.setOnGround(true);

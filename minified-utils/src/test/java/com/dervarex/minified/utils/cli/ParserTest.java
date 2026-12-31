@@ -49,7 +49,7 @@ public class ParserTest {
 
 
     @Test
-    public void testSimpleCommandWithDifferentPrefixes() {
+    public void commandsWorkWithEveryPrefix() {
         parser.parse(new String[]{"-hello"});
         assertEquals("Hello World!\n", outContent.toString(), "Should work with - prefix");
 
@@ -63,14 +63,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testOneArgCommand() {
-        parser.parse(new String[]{"--onearg", "test123"});
-
-        assertEquals("Given Argument: test123\n", outContent.toString(), "Should print the given argument");
-    }
-
-    @Test
-    public void testOneArgCommandMissingArgument() {
+    public void saysWhichCommandIsMissingItsArgument() {
         parser.parse(new String[]{"--onearg"});
 
         String errOutput = errContent.toString();
@@ -79,7 +72,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testOneArgCommandWithFlagAsArgument() {
+    public void flagsAreNotTakenAsArguments() {
         parser.parse(new String[]{"--onearg", "--hello"});
 
         String errOutput = errContent.toString();
@@ -87,14 +80,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testTwoArgCommand() {
-        parser.parse(new String[]{"--add", "5", "3"});
-
-        assertEquals("5 + 3 = 8\n", outContent.toString(), "Should add two numbers");
-    }
-
-    @Test
-    public void testTwoArgCommandMissingOneArgument() {
+    public void complainsWhenOneOfTwoArgumentsIsMissing() {
         parser.parse(new String[]{"--add", "5"});
 
         String errOutput = errContent.toString();
@@ -102,7 +88,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testTwoArgCommandMissingAllArguments() {
+    public void complainsWhenBothArgumentsAreMissing() {
         parser.parse(new String[]{"--add"});
 
         String errOutput = errContent.toString();
@@ -110,7 +96,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testUnknownCommand() {
+    public void unknownCommandsAreReported() {
         parser.parse(new String[]{"--nonexistent"});
 
         String errOutput = errContent.toString();
@@ -119,7 +105,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testMultipleCommands() {
+    public void severalCommandsRunInOrder() {
         parser.parse(new String[]{"--hello", "--onearg", "world", "--add", "20", "5"});
 
         String output = outContent.toString();
@@ -138,7 +124,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testMixedPrefixes() {
+    public void prefixesCanBeMixed() {
         parser.parse(new String[]{"-hello", "!onearg", "test", "1add", "7", "2"});
 
         String output = outContent.toString();
@@ -148,23 +134,14 @@ public class ParserTest {
     }
 
     @Test
-    public void testInvalidNumberFormat() {
+    public void exceptionsFromCommandsAreNotSwallowed() {
         assertThrows(NumberFormatException.class, () -> {
             parser.parse(new String[]{"--add", "abc", "def"});
         }, "Should throw NumberFormatException for invalid numbers");
     }
 
     @Test
-    public void testRegisterReturnsParser() {
-        Parser returnedParser = parser.register("test", "Test command", () -> {
-            System.out.println("test");
-        });
-
-        assertSame(parser, returnedParser, "Register should return the same parser for chaining");
-    }
-
-    @Test
-    public void testChainedRegistration() {
+    public void registrationsCanBeChained() {
         parser.register("test1", "Test 1", () -> System.out.println("Test 1"))
                 .register("test2", "Test 2", () -> System.out.println("Test 2"))
                 .register("test3", "Test 3", () -> System.out.println("Test 3"));
@@ -178,7 +155,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testOverwriteCommand() {
+    public void registeringACommandAgainReplacesIt() {
         parser.register("hello", "Overwritten hello", () -> {
             System.out.println("Overwritten Hello!");
         });
@@ -189,7 +166,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testCommandWithSpacesInArgument() {
+    public void argumentsCanContainSpaces() {
         parser.parse(new String[]{"--onearg", "Hello World"});
 
         assertEquals("Given Argument: Hello World\n", outContent.toString(),
@@ -197,7 +174,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testHelpCommand() {
+    public void helpListsEveryCommand() {
         parser.parse(new String[]{"--help"});
 
         String output = outContent.toString();
@@ -210,7 +187,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testEmptyArgs() {
+    public void showsTheHelpWithoutArguments() {
         parser.parse(new String[]{});
 
         String output = outContent.toString();
@@ -218,7 +195,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testSetProgramName() {
+    public void helpShowsTheProgramName() {
         parser.setProgram("myprogram");
         parser.parse(new String[]{"--help"});
 
@@ -227,7 +204,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testNoPrefixArgument() {
+    public void argumentsWithoutAPrefixAreReported() {
         parser.parse(new String[]{"hello"});
 
         String errOutput = errContent.toString();
@@ -236,7 +213,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testVarArgsCommand() {
+    public void varArgsTakeEveryArgument() {
         parser.registerVarArgs("echo", "Echo all arguments", args -> {
             System.out.println(String.join(" ", args));
         });
@@ -247,7 +224,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testVarArgsCommandMissingArguments() {
+    public void varArgsNeedAtLeastOneArgument() {
         parser.registerVarArgs("echo", "Echo all arguments", args -> {
             System.out.println(String.join(" ", args));
         });
@@ -259,7 +236,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testThreeArgCommand() {
+    public void commandsCanTakeThreeArguments() {
         parser.register("concat", "Concatenate three strings", (String a, String b, String c) -> {
             System.out.println(a + b + c);
         });
@@ -270,7 +247,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testThreeArgCommandMissingArguments() {
+    public void complainsWhenSomeOfThreeArgumentsAreMissing() {
         parser.register("concat", "Concatenate three strings", (String a, String b, String c) -> {
             System.out.println(a + b + c);
         });
@@ -282,7 +259,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testDefaultPrefixWithoutHelpText() {
+    public void usesTwoDashesAndNoDescriptionByDefault() {
         Parser plain = new Parser();
         plain.register("ping", () -> System.out.println("pong"));
 
@@ -295,7 +272,7 @@ public class ParserTest {
     }
 
     @Test
-    public void testVarArgsStopAtTheNextFlag() {
+    public void varArgsStopAtTheNextFlag() {
         parser.registerVarArgs("echo", "Echo all arguments", args -> {
             System.out.println(String.join(" ", args));
         });

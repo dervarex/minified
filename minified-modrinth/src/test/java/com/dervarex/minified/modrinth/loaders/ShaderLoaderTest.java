@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ShaderLoaderTest {
 
     @Test
-    void getApiValue_returnsExpectedValue() {
+    void apiValuesAreWhatModrinthExpects() {
         assertEquals("iris", ShaderLoader.IRIS.getApiValue());
         assertEquals("optifine", ShaderLoader.OPTIFINE.getApiValue());
         assertEquals("vanilla", ShaderLoader.VANILLA_SHADER.getApiValue());
@@ -15,27 +15,22 @@ class ShaderLoaderTest {
     }
 
     @Test
-    void fromApiValue_returnsEnum_whenValueMatches() {
+    void findsConstantsByTheirApiValue() {
         assertEquals(ShaderLoader.IRIS, ShaderLoader.fromApiValue("iris"));
     }
 
     @Test
-    void fromApiValue_ignoresCase() {
+    void findsConstantsInAnyCase() {
         assertEquals(ShaderLoader.OPTIFINE, ShaderLoader.fromApiValue("OPTIFINE"));
     }
 
     @Test
-    void fromApiValue_returnsNull_whenValueIsNull() {
+    void nullStaysNull() {
         assertNull(ShaderLoader.fromApiValue(null));
     }
 
     @Test
-    void fromApiValue_throws_whenValueUnknown() {
+    void unknownValuesAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> ShaderLoader.fromApiValue("unknown"));
-    }
-
-    @Test
-    void getApiValue_returnsApiValue() {
-        assertEquals("iris", ShaderLoader.IRIS.getApiValue());
     }
 }

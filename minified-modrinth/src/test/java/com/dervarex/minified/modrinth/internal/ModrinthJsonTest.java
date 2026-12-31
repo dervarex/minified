@@ -23,7 +23,7 @@ class ModrinthJsonTest {
              "nested":{"x":1},"array":[1]}""");
 
     @Test
-    void string() {
+    void stringsAreNullWhenMissing() {
         assertEquals("test", ModrinthJson.string(SAMPLE, "name"));
         assertNull(ModrinthJson.string(SAMPLE, "missing"));
         assertNull(ModrinthJson.string(SAMPLE, "nothing"));
@@ -31,51 +31,51 @@ class ModrinthJsonTest {
     }
 
     @Test
-    void bool_isFalseWhenMissing() {
+    void booleansAreFalseWhenMissing() {
         assertTrue(ModrinthJson.bool(SAMPLE, "flag"));
         assertFalse(ModrinthJson.bool(SAMPLE, "missing"));
         assertFalse(ModrinthJson.bool(SAMPLE, "nothing"));
     }
 
     @Test
-    void number_isZeroWhenMissing() {
+    void numbersAreZeroWhenMissing() {
         assertEquals(42L, ModrinthJson.number(SAMPLE, "count"));
         assertEquals(0L, ModrinthJson.number(SAMPLE, "missing"));
     }
 
     @Test
-    void integer_isNullWhenMissing() {
+    void integersAreNullWhenMissing() {
         assertEquals(42, ModrinthJson.integer(SAMPLE, "count"));
         assertNull(ModrinthJson.integer(SAMPLE, "missing"));
     }
 
     @Test
-    void instant() {
+    void instantsAreNullWhenMissingOrBlank() {
         assertEquals(Instant.parse("2024-01-01T00:00:00Z"), ModrinthJson.instant(SAMPLE, "date"));
         assertNull(ModrinthJson.instant(SAMPLE, "blank"));
         assertNull(ModrinthJson.instant(SAMPLE, "missing"));
     }
 
     @Test
-    void strings_skipNullsAndAreEmptyWhenMissing() {
+    void stringListsSkipNullsAndAreEmptyWhenMissing() {
         assertEquals(List.of("a", "b"), ModrinthJson.strings(SAMPLE, "names"));
         assertEquals(List.of(), ModrinthJson.strings(SAMPLE, "missing"));
         assertThrows(UnsupportedOperationException.class, () -> ModrinthJson.strings(SAMPLE, "names").add("c"));
     }
 
     @Test
-    void objects() {
+    void objectListsSkipNullsAndAreEmptyWhenMissing() {
         assertEquals(List.of(1, 2), ModrinthJson.objects(SAMPLE, "objects", object -> object.getInt("x")));
         assertEquals(List.of(), ModrinthJson.objects(SAMPLE, "missing", object -> object));
     }
 
     @Test
-    void list() {
+    void listsConvertValuesAndSkipNulls() {
         assertEquals(List.of("A", "B"), ModrinthJson.list(SAMPLE, "names", value -> value.asString().toUpperCase()));
     }
 
     @Test
-    void objectAndArray() {
+    void objectsAndArraysAreNullWhenMissing() {
         assertEquals(1, ModrinthJson.object(SAMPLE, "nested").getInt("x"));
         assertNull(ModrinthJson.object(SAMPLE, "missing"));
         assertEquals(1, ModrinthJson.array(SAMPLE, "array").size());
@@ -83,13 +83,13 @@ class ModrinthJsonTest {
     }
 
     @Test
-    void stringMap_skipsNullValuesAndIsEmptyWhenMissing() {
+    void stringMapsSkipNullValuesAndAreEmptyWhenMissing() {
         assertEquals(Map.of("sha1", "abc"), ModrinthJson.stringMap(SAMPLE, "hashes"));
         assertEquals(Map.of(), ModrinthJson.stringMap(SAMPLE, "missing"));
     }
 
     @Test
-    void parse_wrapsFailures() {
+    void parserFailuresBecomeSerializationExceptions() {
         assertEquals("test", ModrinthJson.parse(SAMPLE, object -> ModrinthJson.string(object, "name")));
         ModrinthSerializationException ex = assertThrows(ModrinthSerializationException.class,
                 () -> ModrinthJson.parse(SAMPLE, object -> object.get("name").asObject()));
@@ -97,7 +97,7 @@ class ModrinthJsonTest {
     }
 
     @Test
-    void parse_keepsSerializationExceptions() {
+    void serializationExceptionsAreNotWrappedAgain() {
         ModrinthSerializationException original = new ModrinthSerializationException("inner", null);
         assertSame(original, assertThrows(ModrinthSerializationException.class, () -> ModrinthJson.parse(SAMPLE, object -> {
             throw original;

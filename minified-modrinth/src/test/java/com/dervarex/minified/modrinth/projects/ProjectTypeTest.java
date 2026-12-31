@@ -7,33 +7,29 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProjectTypeTest {
 
     @Test
-    void fromApiValue_returnsEnum_whenMatch() {
+    void findsConstantsByTheirApiValue() {
         assertEquals(ProjectType.MOD, ProjectType.fromApiValue("mod"));
         assertEquals(ProjectType.MODPACK, ProjectType.fromApiValue("modpack"));
     }
 
     @Test
-    void fromApiValue_ignoresCase() {
+    void findsConstantsInAnyCase() {
         assertEquals(ProjectType.MOD, ProjectType.fromApiValue("MOD"));
     }
 
     @Test
-    void fromApiValue_returnsUnknown_whenUnknown() {
+    void unknownValuesBecomeUnknown() {
         assertEquals(ProjectType.UNKNOWN, ProjectType.fromApiValue("not_real"));
     }
 
     @Test
-    void fromApiValue_returnsNull_whenNull() {
+    void nullStaysNull() {
         assertNull(ProjectType.fromApiValue(null));
     }
 
     @Test
-    void getApiValue_returnsValue() {
+    void apiValuesAreWhatModrinthExpects() {
         assertEquals("mod", ProjectType.MOD.getApiValue());
-    }
-
-    @Test
-    void getApiValue_returnsApiValue() {
         assertEquals("modpack", ProjectType.MODPACK.getApiValue());
     }
 }

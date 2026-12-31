@@ -8,14 +8,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class RecipeBookTest {
 
     @Test
-    void testLoadEmptyData() {
+    void missingRecipesAreEmpty() {
         RecipeBook recipeBook = RecipeBook.fromNbt(new NbtCompound());
         assertEquals(0, recipeBook.getRecipes().length);
         assertEquals(0, recipeBook.getToBeDisplayed().length);
     }
 
     @Test
-    void testSaveAndLoadRecipeBook() {
+    void survivesSavingAndLoading() {
         RecipeBook original = new RecipeBook();
         original.setRecipes(new String[]{"minecraft:stick", "minecraft:torch"});
         original.setToBeDisplayed(new String[]{"minecraft:torch"});

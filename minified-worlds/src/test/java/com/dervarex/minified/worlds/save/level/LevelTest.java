@@ -38,7 +38,7 @@ class LevelTest {
     }
 
     @Test
-    void testSaveAndLoadLevel() {
+    void survivesSavingAndLoading() {
         Level original = sample();
         NbtCompound nbt = original.toNbt();
         Level parsed = Level.fromNbt(nbt);
@@ -63,7 +63,7 @@ class LevelTest {
     }
 
     @Test
-    void testSaveTwiceMatches() {
+    void savingAgainWritesTheSame() {
         Level level = sample();
         NbtCompound first = level.toNbt();
         NbtCompound second = Level.fromNbt(first).toNbt();
@@ -71,7 +71,7 @@ class LevelTest {
     }
 
     @Test
-    void testSaveAndLoadEmptyDatapacks() {
+    void emptyDatapackListsStayEmpty() {
         Level level = sample();
         level.setEnabledDatapacks(new String[0]);
         level.setDisabledDatapacks(new String[0]);

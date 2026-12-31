@@ -7,33 +7,29 @@ import static org.junit.jupiter.api.Assertions.*;
 class VersionStatusTest {
 
     @Test
-    void fromApiValue_returnsEnum_whenMatch() {
+    void findsConstantsByTheirApiValue() {
         assertEquals(VersionStatus.LISTED, VersionStatus.fromApiValue("listed"));
         assertEquals(VersionStatus.ARCHIVED, VersionStatus.fromApiValue("archived"));
     }
 
     @Test
-    void fromApiValue_ignoresCase() {
+    void findsConstantsInAnyCase() {
         assertEquals(VersionStatus.LISTED, VersionStatus.fromApiValue("LISTED"));
     }
 
     @Test
-    void fromApiValue_returnsUnknown_whenNoMatch() {
+    void unknownValuesBecomeUnknown() {
         assertEquals(VersionStatus.UNKNOWN, VersionStatus.fromApiValue("nope"));
     }
 
     @Test
-    void fromApiValue_returnsNull_whenNull() {
+    void nullStaysNull() {
         assertNull(VersionStatus.fromApiValue(null));
     }
 
     @Test
-    void getApiValue_returnsValue() {
+    void apiValuesAreWhatModrinthExpects() {
         assertEquals("listed", VersionStatus.LISTED.getApiValue());
-    }
-
-    @Test
-    void getApiValue_returnsApiValue() {
         assertEquals("archived", VersionStatus.ARCHIVED.getApiValue());
     }
 }

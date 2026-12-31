@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SearchRequestTest {
 
     @Test
-    void defaults() {
+    void defaultsToTheTenMostRelevantProjects() {
         SearchRequest request = SearchRequest.builder().build();
         assertNull(request.getQuery());
         assertEquals(SearchRequest.SearchIndex.RELEVANCE, request.getIndex());
@@ -23,7 +23,7 @@ class SearchRequestTest {
     }
 
     @Test
-    void query_andIndex() {
+    void keepsTheQueryAndIndex() {
         SearchRequest request = SearchRequest.builder()
                 .query("sodium")
                 .index(SearchRequest.SearchIndex.DOWNLOADS)
@@ -33,12 +33,12 @@ class SearchRequestTest {
     }
 
     @Test
-    void index_mustNotBeNull() {
+    void refusesANullIndex() {
         assertThrows(NullPointerException.class, () -> SearchRequest.builder().index(null));
     }
 
     @Test
-    void filters_becomeOneFacetGroupEach() {
+    void filtersBecomeOneFacetGroupEach() {
         SearchRequest request = SearchRequest.builder()
                 .projectTypes(ProjectType.MOD, ProjectType.SHADER)
                 .environments(Environment.CLIENT_ONLY)
@@ -57,7 +57,7 @@ class SearchRequestTest {
     }
 
     @Test
-    void facet_dropsBlankNullAndDuplicateValues() {
+    void facetsDropBlankNullAndDuplicateValues() {
         SearchRequest request = SearchRequest.builder()
                 .facet("license", " mit ", null, "", "mit", "apache")
                 .build();
@@ -65,7 +65,7 @@ class SearchRequestTest {
     }
 
     @Test
-    void facet_withoutValues_addsNothing() {
+    void facetsWithoutValuesAddNothing() {
         SearchRequest request = SearchRequest.builder()
                 .facet("license")
                 .categories((String[]) null)
@@ -75,28 +75,28 @@ class SearchRequestTest {
     }
 
     @Test
-    void facets_cantBeChanged() {
+    void facetsCantBeChanged() {
         SearchRequest request = SearchRequest.builder().categories("a").build();
         assertThrows(UnsupportedOperationException.class, () -> request.getFacets().add(List.of()));
         assertThrows(UnsupportedOperationException.class, () -> request.getFacets().getFirst().add("b"));
     }
 
     @Test
-    void limit_andOffset() {
+    void keepsTheLimitAndOffset() {
         SearchRequest request = SearchRequest.builder().limit(100).offset(30).build();
         assertEquals(100, request.getLimit());
         assertEquals(30, request.getOffset());
     }
 
     @Test
-    void limit_outOfRange_throws() {
+    void refusesLimitsAndOffsetsOutOfRange() {
         assertThrows(IllegalArgumentException.class, () -> SearchRequest.builder().limit(-1));
         assertThrows(IllegalArgumentException.class, () -> SearchRequest.builder().limit(SearchRequest.MAX_LIMIT + 1));
         assertThrows(IllegalArgumentException.class, () -> SearchRequest.builder().offset(-1));
     }
 
     @Test
-    void builtRequest_doesNotChangeWithTheBuilder() {
+    void builtRequestsDontChangeWithTheBuilder() {
         SearchRequest.Builder builder = SearchRequest.builder().categories("a");
         SearchRequest first = builder.build();
         builder.categories("b");
