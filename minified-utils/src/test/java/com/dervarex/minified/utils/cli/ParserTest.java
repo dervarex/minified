@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -469,5 +470,46 @@ public class ParserTest {
 
         parser.parse(new String[]{"--hello"});
         assertEquals("Hello World!\n", outContent.toString(), "Should keep the old prefixes");
+    }
+
+    @Test
+    public void valuesCanFollowAnEqualsSign() {
+        parser.parse(new String[]{"--onearg=test", "--onearg=--hello", "--onearg=a=b", "--onearg=", "--hello"});
+
+        assertEquals("Given Argument: test\nGiven Argument: --hello\nGiven Argument: a=b\nGiven Argument: \nHello World!\n",
+                outContent.toString());
+        assertEquals("", errContent.toString());
+    }
+
+    @Test
+    public void otherValuesFollowTheOneAfterTheEqualsSign() {
+        parser.registerVarArgs("echo", "Echo all arguments", args -> System.out.println(String.join(" ", args)));
+
+        parser.parse(new String[]{"--add=5", "3", "--echo=-a", "b", "c", "--echo=d"});
+
+        assertEquals("5 + 3 = 8\n-a b c\nd\n", outContent.toString());
+    }
+
+    @Test
+    public void equalsSignStillNeedsEnoughValues() {
+        ParseResult result = parser.parse(new String[]{"--add=5", "--hello"});
+
+        assertEquals(1, result.errors().size());
+        assertTrue(result.errors().get(0).startsWith("Missing arguments for --add=5"));
+    }
+
+    @Test
+    public void argumentsWithoutValuesRejectTheEqualsSign() {
+        assertEquals(List.of("Argument doesn't take a value: --hello=yes"), parser.parse(new String[]{"--hello=yes"}).errors());
+        assertEquals(List.of("Unknown argument: --typo=yes"), parser.parse(new String[]{"--typo=yes"}).errors());
+    }
+
+    @Test
+    public void namesCanContainAnEqualsSign() {
+        parser.register("a=b", () -> System.out.println("a=b"));
+
+        parser.parse(new String[]{"--a=b"});
+
+        assertEquals("a=b\n", outContent.toString());
     }
 }

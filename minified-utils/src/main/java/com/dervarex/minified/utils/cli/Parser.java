@@ -480,28 +480,36 @@ public class Parser {
             }
 
             CommandHandler command = findCommand(flagName);
+            List<String> values = new ArrayList<>();
+
+            int equals = flagName.indexOf('=');
+            if (command == null && equals != -1) {
+                command = findCommand(flagName.substring(0, equals));
+                values.add(flagName.substring(equals + 1));
+            }
 
             if (command == null) {
                 errors.add("Unknown argument: " + arg);
                 continue;
             }
 
-            boolean varArgs = command.paramCount == -1;
-            List<String> values = new ArrayList<>();
-            while ((varArgs || values.size() < command.paramCount)
-                    && i + values.size() + 1 < args.length && isValue(args[i + values.size() + 1])) {
-                values.add(args[i + values.size() + 1]);
+            if (command.paramCount == 0 && !values.isEmpty()) {
+                errors.add("Argument doesn't take a value: " + arg);
+                continue;
             }
 
-            // also skips the values if there are too few, they belong to this argument and aren't unknown ones
-            i += values.size();
+            boolean varArgs = command.paramCount == -1;
+            while ((varArgs || values.size() < command.paramCount) && i + 1 < args.length && isValue(args[i + 1])) {
+                values.add(args[++i]);
+            }
 
             if (varArgs ? values.isEmpty() : values.size() < command.paramCount) {
                 errors.add(missingValues(arg, command));
                 continue;
             }
 
-            actions.add(() -> command.handler.accept(values.toArray(new String[0])));
+            Consumer<String[]> handler = command.handler;
+            actions.add(() -> handler.accept(values.toArray(new String[0])));
         }
     }
 

@@ -11,6 +11,7 @@
  * An argument can take no value, one, two, three or any number of values with
  * {@link com.dervarex.minified.utils.cli.Parser#registerVarArgs} <br>
  * Values can't start with a prefix, except for negative numbers like -5 when there's no argument with that name <br>
+ * --name=value works aswell, the value can start with a prefix then (like --something=--foo) <br>
  * Var args take everything up to the next argument <br>
  * The help command is always there and prints every registered argument with its help text, same as calling the program
  * without arguments, but you can overwrite it by making your own with the name "help" <br>
