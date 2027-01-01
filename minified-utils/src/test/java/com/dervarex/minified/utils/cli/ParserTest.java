@@ -387,4 +387,75 @@ public class ParserTest {
 
         assertTrue(errContent.toString().contains("Missing argument for --onearg"), "Should only allow real numbers");
     }
+
+    @Test
+    public void tryParseRunsEverythingWithoutErrors() {
+        ParseResult result = parser.tryParse(new String[]{"--hello", "--add", "2", "3"});
+
+        assertTrue(result.isSuccess());
+        assertFalse(result.helpRequested());
+        assertEquals("Hello World!\n2 + 3 = 5\n", outContent.toString());
+    }
+
+    @Test
+    public void tryParseRunsNothingWithErrors() {
+        ParseResult result = parser.tryParse(new String[]{"--hello", "--typo", "--onearg"});
+
+        assertFalse(result.isSuccess());
+        assertEquals(2, result.errors().size(), "Should collect all errors");
+        assertEquals("Unknown argument: --typo", result.errors().get(0));
+        assertTrue(result.errors().get(1).startsWith("Missing argument for --onearg"));
+        assertEquals("", outContent.toString(), "Should not run hello");
+        assertEquals("", errContent.toString(), "Should not print the errors");
+    }
+
+    @Test
+    public void tryParseReportsHelpWithoutPrintingIt() {
+        assertTrue(parser.tryParse(new String[]{"--hello", "--help"}).helpRequested());
+        assertTrue(parser.tryParse(new String[0]).helpRequested(), "Should be the same without arguments");
+        assertEquals("", outContent.toString(), "Should neither print help nor run hello");
+    }
+
+    @Test
+    public void parseStillRunsValidArgumentsWithErrors() {
+        parser.parse(new String[]{"--typo", "--hello"});
+
+        assertEquals("Hello World!\n", outContent.toString());
+        assertTrue(errContent.toString().contains("Unknown argument: --typo"));
+    }
+
+    @Test
+    public void helpAndErrorsGoToTheGivenOutput() {
+        ByteArrayOutputStream help = new ByteArrayOutputStream();
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        parser.setOutput(new PrintStream(help), new PrintStream(errors));
+
+        parser.printHelp();
+        parser.parse(new String[]{"--typo"});
+
+        assertTrue(help.toString().contains("Print hello world"));
+        assertTrue(errors.toString().contains("Unknown argument: --typo"));
+        assertEquals("", outContent.toString());
+        assertEquals("", errContent.toString());
+
+        parser.setOutput(null, null).printHelp();
+        assertTrue(outContent.toString().contains("Print hello world"), "Should use System.out again");
+    }
+
+    @Test
+    public void emptyNamesAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> parser.register(null, () -> {}));
+        assertThrows(IllegalArgumentException.class, () -> parser.register("", () -> {}));
+        assertThrows(IllegalArgumentException.class, () -> parser.register("--", () -> {}));
+    }
+
+    @Test
+    public void emptyPrefixesAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new Parser(""));
+        assertThrows(IllegalArgumentException.class, () -> parser.addPrefix(null));
+        assertThrows(IllegalArgumentException.class, () -> parser.setPrefixes("+", ""));
+
+        parser.parse(new String[]{"--hello"});
+        assertEquals("Hello World!\n", outContent.toString(), "Should keep the old prefixes");
+    }
 }

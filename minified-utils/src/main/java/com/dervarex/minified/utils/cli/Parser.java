@@ -1,5 +1,6 @@
 package com.dervarex.minified.utils.cli;
 
+import java.io.PrintStream;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -17,6 +18,8 @@ public class Parser {
     private final Set<String> prefixes = new LinkedHashSet<>();
     private String program = "program";
     private String description = "";
+    private PrintStream out;
+    private PrintStream err;
 
     /**
      * Callback for an argument without values
@@ -78,12 +81,12 @@ public class Parser {
     }
 
     private static class CommandHandler {
-        final Object handler;
+        final Consumer<String[]> handler;
         final int paramCount;
         final String flag;
         final String helpText;
 
-        CommandHandler(String arg, Object handler, int paramCount, String helpText) {
+        CommandHandler(String arg, Consumer<String[]> handler, int paramCount, String helpText) {
             this.flag = arg;
             this.handler = handler;
             this.paramCount = paramCount;
@@ -101,12 +104,13 @@ public class Parser {
     /**
      * Constructor with custom prefixes
      * @param prefixes Prefixes that should be used. It's not recommended to use letters or numbers here, since that can mess with the parsing
+     * @throws IllegalArgumentException if a prefix is null or empty
      */
     public Parser(String... prefixes) {
         if (prefixes.length == 0) {
             this.prefixes.add("--");
         } else {
-            this.prefixes.addAll(Arrays.asList(prefixes));
+            this.prefixes.addAll(checkPrefixes(prefixes));
         }
     }
 
@@ -114,14 +118,12 @@ public class Parser {
      * Overwrites prefixes after creation of object, already registered arguments use the new ones too
      * @param prefixes updated prefixes list, the default prefix "--" is used if it's empty
      * @return parser object
+     * @throws IllegalArgumentException if a prefix is null or empty
      */
     public Parser setPrefixes(String... prefixes) {
+        List<String> updated = prefixes.length == 0 ? List.of("--") : checkPrefixes(prefixes);
         this.prefixes.clear();
-        if (prefixes.length == 0) {
-            this.prefixes.add("--");
-        } else {
-            this.prefixes.addAll(Arrays.asList(prefixes));
-        }
+        this.prefixes.addAll(updated);
         return this;
     }
 
@@ -129,9 +131,10 @@ public class Parser {
      * Adds a prefix after creation of object, already registered arguments use it too
      * @param prefix prefix to be added
      * @return parser object
+     * @throws IllegalArgumentException if a prefix is null or empty
      */
     public Parser addPrefix(String prefix) {
-        this.prefixes.add(prefix);
+        this.prefixes.addAll(checkPrefixes(prefix));
         return this;
     }
 
@@ -157,119 +160,140 @@ public class Parser {
     }
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler no-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, String helpText, NoArgCommand handler) {
-        commands.put(normalizeFlag(arg), new CommandHandler(normalizeFlag(arg), handler, 0, helpText));
-        return this;
+        return addCommand(arg, helpText, 0, values -> handler.execute());
     }
 
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler single-argument callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, String helpText, Consumer<String> handler) {
-        commands.put(normalizeFlag(arg), new CommandHandler(normalizeFlag(arg), handler, 1, helpText));
-        return this;
+        return addCommand(arg, helpText, 1, values -> handler.accept(values[0]));
     }
 
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler two-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, String helpText, TwoArgCommand<String, String> handler) {
-        commands.put(normalizeFlag(arg), new CommandHandler(normalizeFlag(arg), handler, 2, helpText));
-        return this;
+        return addCommand(arg, helpText, 2, values -> handler.execute(values[0], values[1]));
     }
 
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered.
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler three-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, String helpText, ThreeArgCommand<String, String, String> handler) {
-        commands.put(normalizeFlag(arg), new CommandHandler(normalizeFlag(arg), handler, 3, helpText));
-        return this;
+        return addCommand(arg, helpText, 3, values -> handler.execute(values[0], values[1], values[2]));
     }
 
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler multi-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser registerVarArgs(String arg, String helpText, VarArgsCommand handler) {
-        commands.put(normalizeFlag(arg), new CommandHandler(normalizeFlag(arg), handler, -1, helpText));
-        return this;
+        return addCommand(arg, helpText, -1, values -> handler.execute(values));
     }
 
-    // -------------------- without help text --------------------
-
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered
      * @param arg argument
      * @param handler no-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, NoArgCommand handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered
      * @param arg argument
      * @param handler single-argument callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, Consumer<String> handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered.
      * @param arg argument
      * @param handler two-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, TwoArgCommand<String, String> handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered.
      * @param arg argument
      * @param handler three-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser register(String arg, ThreeArgCommand<String, String, String> handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument.
+     * Registers a cli argument, replaces the old one if the name is already registered.
      * @param arg argument
      * @param handler multi-arguments callback to be executed once triggered
      * @return parser object
+     * @throws IllegalArgumentException if the name is null or empty
      */
     public Parser registerVarArgs(String arg, VarArgsCommand handler) {
         return registerVarArgs(arg, "", handler);
+    }
+
+    private static List<String> checkPrefixes(String... prefixes) {
+        for (String prefix : prefixes) {
+            if (prefix == null || prefix.isEmpty()) {
+                throw new IllegalArgumentException("Prefix must not be null or empty");
+            }
+        }
+        return Arrays.asList(prefixes);
+    }
+
+    private Parser addCommand(String arg, String helpText, int paramCount, Consumer<String[]> handler) {
+        String name = arg == null ? "" : normalizeFlag(arg);
+        if (name.isEmpty()) {
+            throw new IllegalArgumentException("Argument name must not be null or empty: " + arg);
+        }
+        commands.put(name, new CommandHandler(name, handler, paramCount, helpText));
+        return this;
     }
 
     private String matchingPrefix(String arg) {
@@ -312,14 +336,31 @@ public class Parser {
         return flagName == null || (NEGATIVE_NUMBER.matcher(arg).matches() && findCommand(flagName) == null);
     }
 
-    // Generate help message
-    private void showHelp() {
-        System.out.println("Usage: " + program + " [options]");
+    /**
+     * Sets where the help message and the errors get printed to
+     * @param out stream for the help message, null for System.out
+     * @param err stream for the errors, null for System.err
+     * @return parser object
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public Parser setOutput(PrintStream out, PrintStream err) {
+        this.out = out;
+        this.err = err;
+        return this;
+    }
+
+    /**
+     * Prints the generated help message
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public void printHelp() {
+        PrintStream out = this.out == null ? System.out : this.out;
+        out.println("Usage: " + program + " [options]");
         if (!description.isEmpty()) {
-            System.out.println(description);
+            out.println(description);
         }
-        System.out.println();
-        System.out.println("Options:");
+        out.println();
+        out.println("Options:");
 
         List<List<String>> flagColumns = new ArrayList<>();
         List<String> helpTexts = new ArrayList<>();
@@ -353,7 +394,7 @@ public class Parser {
                 String column = flagColumns.get(row).get(i);
                 line.append(column).append(" ".repeat(widths[i] - column.length() + 1));
             }
-            System.out.println(line.append(helpTexts.get(row)));
+            out.println(line.append(helpTexts.get(row)));
         }
     }
 
@@ -399,94 +440,108 @@ public class Parser {
 
     /**
      * Parses the given arguments and triggers the registered CLI handlers.
+     * Errors get printed, the other arguments still run. Use {@link #tryParse(String[])} to handle errors yourself
      *
      * @param args the raw arguments from your main method
      */
     public void parse(String[] args) {
-        if (args.length == 0) {
-            showHelp();
+        if (isHelpRequested(args)) {
+            printHelp();
             return;
         }
 
-        // check for help flag
-        for (String arg : args) {
-            String flagName = extractFlag(arg);
-            if (flagName != null && flagName.equals("help") && findCommand("help") == null) {
-                showHelp();
-                return;
+        PrintStream err = this.err == null ? System.err : this.err;
+        for (Step step : resolve(args)) {
+            if (step.error() != null) {
+                err.println(step.error());
+            } else {
+                step.action().run();
             }
         }
+    }
 
+    /**
+     * Checks all given arguments first, and triggers the registered CLI handlers if there are no errors.
+     * Doesn't print anything, use {@link #printHelp()} and {@link ParseResult#errors()} for that instead please
+     *
+     * @param args the raw arguments from your main method
+     * @return if help was requested, and the errors
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public ParseResult tryParse(String[] args) {
+        if (isHelpRequested(args)) {
+            return new ParseResult(true, List.of());
+        }
+
+        List<Step> steps = resolve(args);
+        List<String> errors = steps.stream().map(Step::error).filter(Objects::nonNull).toList();
+        if (errors.isEmpty()) {
+            steps.forEach(step -> step.action().run());
+        }
+        return new ParseResult(false, errors);
+    }
+
+    private boolean isHelpRequested(String[] args) {
+        if (args.length == 0) {
+            return true;
+        }
+        if (findCommand("help") != null) {
+            return false;
+        }
+        for (String arg : args) {
+            if ("help".equals(extractFlag(arg))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // either an action or an error...
+    private record Step(Runnable action, String error) {
+    }
+
+    private List<Step> resolve(String[] args) {
+        List<Step> steps = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
             String flagName = extractFlag(arg);
 
             if (flagName == null) {
-                System.err.println("Unknown argument (missing prefix?): " + arg);
+                steps.add(new Step(null, "Unknown argument (missing prefix?): " + arg));
                 continue;
             }
 
             CommandHandler command = findCommand(flagName);
 
             if (command == null) {
-                System.err.println("Unknown argument: " + arg);
+                steps.add(new Step(null, "Unknown argument: " + arg));
                 continue;
             }
 
-            switch (command.paramCount) {
-                case 0:
-                    ((NoArgCommand) command.handler).execute();
-                    break;
-
-                case 1:
-                    if (i + 1 < args.length && isValue(args[i + 1])) {
-                        ((Consumer<String>) command.handler).accept(args[++i]);
-                    } else {
-                        System.err.println("Missing argument for " + arg);
-                        System.err.println("Expected: " + formatFlag(normalizeFlag(command.flag)) + " <value>");
-                    }
-                    break;
-
-                case 2:
-                    if (i + 2 < args.length &&
-                            isValue(args[i + 1]) &&
-                            isValue(args[i + 2])) {
-                        String arg1 = args[++i];
-                        String arg2 = args[++i];
-                        ((TwoArgCommand<String, String>) command.handler).execute(arg1, arg2);
-                    } else {
-                        System.err.println("Missing arguments for " + arg);
-                        System.err.println("Expected: " + formatFlag(normalizeFlag(command.flag)) + " <value1> <value2>");
-                    }
-                    break;
-
-                case 3:
-                    if (i + 3 < args.length &&
-                            isValue(args[i + 1]) &&
-                            isValue(args[i + 2]) &&
-                            isValue(args[i + 3])) {
-                        String arg1 = args[++i];
-                        String arg2 = args[++i];
-                        String arg3 = args[++i];
-                        ((ThreeArgCommand<String, String, String>) command.handler).execute(arg1, arg2, arg3);
-                    } else {
-                        System.err.println("Missing arguments for " + arg);
-                        System.err.println("Expected: " + formatFlag(normalizeFlag(command.flag)) + " <value1> <value2> <value3>");
-                    }
-                    break;
-
-                case -1: // VarArgs
-                    List<String> cmdArgs = new ArrayList<>();
-                    while (i + 1 < args.length && isValue(args[i + 1])) {
-                        cmdArgs.add(args[++i]);
-                    }
-                    if (cmdArgs.isEmpty()) {
-                        System.err.println("Missing arguments for " + arg);
-                    } else {
-                        ((VarArgsCommand) command.handler).execute(cmdArgs.toArray(new String[0]));
-                    }
-                    break;
+            boolean varArgs = command.paramCount == -1;
+            List<String> values = new ArrayList<>();
+            while ((varArgs || values.size() < command.paramCount)
+                    && i + values.size() + 1 < args.length && isValue(args[i + values.size() + 1])) {
+                values.add(args[i + values.size() + 1]);
             }
+
+            if (varArgs ? values.isEmpty() : values.size() < command.paramCount) {
+                steps.add(new Step(null, missingValues(arg, command)));
+                continue;
+            }
+
+            i += values.size();
+            steps.add(new Step(() -> command.handler.accept(values.toArray(new String[0])), null));
         }
+        return steps;
+    }
+
+    private String missingValues(String arg, CommandHandler command) {
+        String message = (command.paramCount == 1 ? "Missing argument for " : "Missing arguments for ") + arg;
+        if (command.paramCount == -1) {
+            return message;
+        }
+        return message + System.lineSeparator()
+                + "Expected: " + formatFlag(normalizeFlag(command.flag)) + getValuePlaceholders(command.paramCount);
     }
 }
