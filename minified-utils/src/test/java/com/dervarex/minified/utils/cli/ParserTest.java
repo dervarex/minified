@@ -512,4 +512,70 @@ public class ParserTest {
 
         assertEquals("a=b\n", outContent.toString());
     }
+
+    private Parser withAliases() {
+        return new Parser()
+                .register("version", "Version to launch", (String v) -> System.out.println("version " + v))
+                .register("offline", "No network", () -> System.out.println("offline"))
+                .register("plain", "No alias", () -> System.out.println("plain"))
+                .alias("version", "-v", "-V")
+                .alias("--offline", "-o")
+                .alias("help", "-h");
+    }
+
+    @Test
+    public void aliasesRunTheirArgument() {
+        withAliases().parse(new String[]{"-v", "1", "-V=-2", "--version", "3", "-o"});
+
+        assertEquals("version 1\nversion -2\nversion 3\noffline\n", outContent.toString());
+        assertEquals("", errContent.toString());
+    }
+
+    @Test
+    public void onlyTheExactAliasIsNotAValue() {
+        withAliases().parse(new String[]{"-v", "-Xmx4G"});
+        assertEquals("version -Xmx4G\n", outContent.toString(), "Should still take other values with a dash");
+
+        assertEquals(1, withAliases().parse(new String[]{"-v", "-o"}).errors().size(), "Should not take an alias as value");
+        assertEquals(List.of("Unknown argument: --v"), withAliases().parse(new String[]{"--v"}).errors());
+    }
+
+    @Test
+    public void helpCanHaveAnAliasAndShowsAllOfThem() {
+        assertTrue(withAliases().parse(new String[]{"-h"}).helpRequested());
+
+        String output = outContent.toString();
+        assertTrue(output.contains("  -h,     --help            Show this help message"), output);
+        assertTrue(output.contains("  -v, -V, --version <value> Version to launch"), output);
+        assertTrue(output.contains("          --plain           No alias"), output);
+    }
+
+    @Test
+    public void ownHelpKeepsItsAlias() {
+        Parser own = new Parser().alias("help", "-h").register("help", () -> System.out.println("my help"));
+
+        assertFalse(own.parse(new String[]{"-h"}).helpRequested());
+        assertEquals("my help\n", outContent.toString());
+    }
+
+    @Test
+    public void aliasesWorkWhenPrefixesChange() {
+        Parser late = new Parser().register("-verbose", () -> System.out.println("verbose")).alias("-verbose", "-v").addPrefix("-");
+
+        late.parse(new String[]{"-v", "-verbose"});
+
+        assertEquals("verbose\nverbose\n", outContent.toString());
+    }
+
+    @Test
+    public void wrongAliasesAreRejected() {
+        Parser aliased = withAliases();
+        assertThrows(IllegalArgumentException.class, () -> aliased.alias("unknown", "-u"));
+        assertThrows(IllegalArgumentException.class, () -> aliased.alias("plain", "-o"), "Should not take it from offline");
+        assertThrows(IllegalArgumentException.class, () -> aliased.alias("plain", "--offline"));
+        assertThrows(IllegalArgumentException.class, () -> aliased.alias("plain", "--help"));
+        assertThrows(IllegalArgumentException.class, () -> aliased.alias("plain", "p"));
+        assertThrows(IllegalArgumentException.class, () -> aliased.alias("plain", ""));
+        assertThrows(IllegalArgumentException.class, () -> aliased.alias("plain", "--new").register("new", () -> {}));
+    }
 }

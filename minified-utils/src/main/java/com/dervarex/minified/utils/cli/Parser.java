@@ -15,6 +15,7 @@ public class Parser {
     private static final Pattern NEGATIVE_NUMBER = Pattern.compile("-(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?"); // it works, don't touch it unless you know regex better than me
 
     private final Map<String, CommandHandler> commands = new LinkedHashMap<>();
+    private final Map<String, String> aliases = new LinkedHashMap<>(); // alias with its prefix -> argument name
     private final Set<String> prefixes = new LinkedHashSet<>();
     private String program = "program";
     private String description = "";
@@ -266,6 +267,33 @@ public class Parser {
         return registerVarArgs(arg, "", handler);
     }
 
+    /**
+     * Adds other ways to write an argument, like "-v" for "--version"
+     * @param arg registered argument, or "help"
+     * @param aliases aliases exactly as they should be typed, the prefixes of the parser don't matter here
+     * @return parser object
+     * @throws IllegalArgumentException if the argument isn't registered, or if an alias is already used, empty or starts with a letter or digit
+     */
+    @API(status = API.Status.EXPERIMENTAL)
+    public Parser alias(String arg, String... aliases) {
+        String name = arg == null ? "" : normalizeFlag(arg);
+        CommandHandler command = findCommand(name);
+        if (command == null && !name.equals("help")) {
+            throw new IllegalArgumentException("Argument is not registered: " + arg);
+        }
+        for (String alias : aliases) {
+            if (alias == null || alias.isEmpty() || Character.isLetterOrDigit(alias.charAt(0))) {
+                throw new IllegalArgumentException("Alias must not be empty or start with a letter or digit: " + alias);
+            }
+            String used = extractFlag(alias);
+            if (used != null && (used.equals("help") || findCommand(used) != null)) {
+                throw new IllegalArgumentException("Alias is already used: " + alias);
+            }
+            this.aliases.put(alias, command == null ? name : command.flag);
+        }
+        return this;
+    }
+
     private static List<String> checkPrefixes(String... prefixes) {
         for (String prefix : prefixes) {
             if (prefix == null || prefix.isEmpty()) {
@@ -282,6 +310,11 @@ public class Parser {
         }
         if (findCommand(name) != null) {
             throw new IllegalArgumentException("Argument is already registered: " + arg);
+        }
+        for (String prefix : prefixes) {
+            if (aliases.containsKey(prefix + name)) {
+                throw new IllegalArgumentException("Argument is already used as an alias: " + prefix + name);
+            }
         }
         commands.put(name, new CommandHandler(name, handler, paramCount, helpText));
         return this;
@@ -305,6 +338,13 @@ public class Parser {
 
     // check and extract flag names
     private String extractFlag(String arg) {
+        int equals = arg.indexOf('=');
+        if (aliases.containsKey(arg)) {
+            return aliases.get(arg);
+        }
+        if (equals != -1 && aliases.containsKey(arg.substring(0, equals))) {
+            return aliases.get(arg.substring(0, equals)) + arg.substring(equals);
+        }
         String prefix = matchingPrefix(arg);
         return prefix == null ? null : arg.substring(prefix.length());
     }
@@ -358,20 +398,20 @@ public class Parser {
 
         // help arg
         if (findCommand("help") == null) {
-            flagColumns.add(flagColumns("help", 0));
+            flagColumns.add(flagColumns("help", "help", 0));
             helpTexts.add("Show this help message");
         }
 
         // all registered commands
         for (CommandHandler cmd : commands.values()) {
-            flagColumns.add(flagColumns(normalizeFlag(cmd.flag), cmd.paramCount));
+            flagColumns.add(flagColumns(cmd.flag, normalizeFlag(cmd.flag), cmd.paramCount));
             String helpText = cmd.helpText.isEmpty() ? "No description" : cmd.helpText;
             String argDesc = getArgDescription(cmd.paramCount);
             helpTexts.add(argDesc.isEmpty() ? helpText : helpText + " " + argDesc);
         }
 
         // calculate width
-        int[] widths = new int[prefixes.size()];
+        int[] widths = new int[flagColumns.get(0).size()];
         for (List<String> columns : flagColumns) {
             for (int i = 0; i < widths.length; i++) {
                 widths[i] = Math.max(widths[i], columns.get(i).length());
@@ -400,8 +440,17 @@ public class Parser {
         }
     }
 
-    private List<String> flagColumns(String flag, int paramCount) {
+    private List<String> flagColumns(String name, String flag, int paramCount) {
         List<String> columns = new ArrayList<>();
+        if (!aliases.isEmpty()) {
+            StringBuilder own = new StringBuilder();
+            aliases.forEach((alias, target) -> {
+                if (target.equals(name)) {
+                    own.append(own.isEmpty() ? "" : " ").append(alias).append(",");
+                }
+            });
+            columns.add(own.toString());
+        }
         for (String prefix : prefixes) {
             columns.add(prefix + flag);
         }
