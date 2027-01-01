@@ -217,7 +217,7 @@ class EncryptorTest {
     @Test
     void rejectsInvalidBase64() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
-        Files.write(sessionFile, "!!! this is not valid base64 !!!".getBytes());
+        Files.write(sessionFile, (Encryptor.FORMAT_PREFIX + "!!! this is not valid base64 !!!").getBytes());
 
         assertThrows(IllegalArgumentException.class,
                 () -> Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
@@ -226,7 +226,7 @@ class EncryptorTest {
     @Test
     void rejectsValidBase64ThatIsGarbage() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
-        Files.write(sessionFile, Base64.getEncoder().encode("too short".getBytes()));
+        writePayload(sessionFile, "too short".getBytes());
 
         assertThrows(GeneralSecurityException.class,
                 () -> Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
@@ -311,33 +311,40 @@ class EncryptorTest {
         assertThrows(GeneralSecurityException.class, () -> Encryptor.loadOrCreateMasterKey(keyFile, eventBus));
     }
 
-    // Legacy
+    // Format
 
     @Test
-    void legacySessionsAreReadAndMigrated() throws Exception {
+    void rejectsSessionsWithAnotherPrefix() throws Exception {
+        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+        JsonObject session = new JsonObject();
+        session.put("token", "value");
+        Encryptor.saveEncryptedSession(session, key, sessionFile, eventBus);
+        Files.writeString(sessionFile, "v9:" + Files.readString(sessionFile).substring(Encryptor.FORMAT_PREFIX.length()));
+
+        assertThrows(GeneralSecurityException.class,
+                () -> Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+    }
+
+    @Test
+    void rejectsEmptySessionFiles() throws Exception {
+        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
+        Files.write(sessionFile, new byte[0]);
+
+        assertThrows(GeneralSecurityException.class,
+                () -> Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+    }
+
+    @Test
+    void rejectsLegacySessionsWithoutTouchingThem() throws Exception {
         SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
         JsonObject session = new JsonObject();
         session.put("token", "legacy-value");
         writeLegacy(sessionFile, session, key);
+        byte[] before = Files.readAllBytes(sessionFile);
 
-        JsonObject loaded = Encryptor.loadEncryptedSession(sessionFile, key, eventBus);
-
-        assertEquals(session, loaded);
-        assertTrue(Files.readString(sessionFile).startsWith(Encryptor.FORMAT_PREFIX), "legacy file must be rewritten");
-        assertEquals(session, Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
-    }
-
-    @Test
-    void onlyLegacySessionsAreMigrated() throws Exception {
-        SecretKey key = Encryptor.loadOrCreateMasterKey(keyFile, eventBus);
-        JsonObject session = new JsonObject();
-        session.put("k", "v");
-        writeLegacy(sessionFile, session, key);
-
-        assertTrue(Encryptor.migrateSession(sessionFile, key, eventBus));
-        assertFalse(Encryptor.migrateSession(sessionFile, key, eventBus));
-        assertFalse(Encryptor.migrateSession(tempDir.resolve("missing.enc"), key, eventBus));
-        assertEquals(session, Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+        assertThrows(GeneralSecurityException.class,
+                () -> Encryptor.loadEncryptedSession(sessionFile, key, eventBus));
+        assertArrayEquals(before, Files.readAllBytes(sessionFile));
     }
 
     // Helpers
@@ -359,7 +366,7 @@ class EncryptorTest {
     }
 
     /** Writes a session the way versions before v4.1.0 did */
-    static void writeLegacy(Path file, JsonObject session, SecretKey key) throws Exception {
+    private static void writeLegacy(Path file, JsonObject session, SecretKey key) throws Exception {
         Cipher cipher = Cipher.getInstance("AES");
         cipher.init(Cipher.ENCRYPT_MODE, key);
         Files.write(file, Base64.getEncoder().encode(cipher.doFinal(session.toString().getBytes())));

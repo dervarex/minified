@@ -2,7 +2,6 @@ package com.dervarex.minified.auth.encryption;
 
 import com.dervarex.minified.auth.events.encryption.CreateMasterKeyEvent;
 import com.dervarex.minified.auth.events.encryption.LoadEncryptedSessionEvent;
-import com.dervarex.minified.auth.events.encryption.MigrateEncryptedSessionEvent;
 import com.dervarex.minified.auth.events.encryption.SaveEncryptedSessionEvent;
 import com.dervarex.minified.events.EventBus;
 import com.dervarex.minified.utils.json.JsonObject;
@@ -16,7 +15,6 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,11 +28,7 @@ import java.util.Base64;
  * Encrypts and decrypts the saved session
  * <p>
  * Sessions are written as {@code v2:} followed by Base64 of {@code IV (12 bytes) || AES-256-GCM ciphertext + tag}.
- * Since {@code :} isn't part of the Base64 alphabet, that prefix can never show up in a legacy file.
- * <p>
- * Files from before v4.1.0 (AES/ECB, no prefix) can still be read and get rewritten in the new format on load.
- * That fallback will be <b>removed</b> in v5.0.0, see {@link com.dervarex.minified.auth.SessionMigration} for upgrading
- * from older versions directly to v5.
+ * Files without that prefix, like the ones from before v4.1.0, are rejected.
  */
 @API(status = API.Status.INTERNAL, consumers = {"com.dervarex.minified.auth.*"})
 public class Encryptor {
@@ -97,15 +91,14 @@ public class Encryptor {
 
     /**
      * Loads the encrypted session from disk and returns the decrypted json object.
-     * <p>
-     * Sessions in the legacy format get migrated to the current one and a {@link MigrateEncryptedSessionEvent} is posted.
      *
      * @param sessionFile the file where it will load the session from
      * @param masterKey   the master key, used to decrypt the file
      * @param eventBus    the EventBus to post a {@link LoadEncryptedSessionEvent} to
      * @return the decrypted session as a JsonObject, or null if no session file exists
      * @throws IOException when the file can't be read
-     * @throws GeneralSecurityException when decrypting fails, usually because the file is corrupt, was modified or was saved with another master key
+     * @throws GeneralSecurityException when decrypting fails, usually because the file is corrupt, was modified,
+     *                                  was saved with another master key or isn't in the current format
      * @throws IllegalArgumentException when the file isn't valid Base64
      * @throws com.dervarex.minified.utils.json.JsonParseException when the decrypted content isn't valid JSON
      */
@@ -114,8 +107,7 @@ public class Encryptor {
             return null;
         }
         byte[] raw = Files.readAllBytes(sessionFile);
-        JsonObject session;
-        session = parse(new String(decrypt(raw, masterKey), StandardCharsets.UTF_8));
+        JsonObject session = parse(new String(decrypt(raw, masterKey), StandardCharsets.UTF_8));
         SecureFiles.restrictToOwner(sessionFile);
         eventBus.post(new LoadEncryptedSessionEvent(sessionFile));
         return session;
@@ -135,6 +127,10 @@ public class Encryptor {
     }
 
     private static byte[] decrypt(byte[] raw, SecretKey key) throws GeneralSecurityException {
+        if (!hasCurrentPrefix(raw)) {
+            throw new GeneralSecurityException("Encrypted session doesn't start with " + FORMAT_PREFIX
+                    + ", it's either corrupt or from an unsupported version");
+        }
         byte[] payload = Base64.getDecoder().decode(Arrays.copyOfRange(raw, PREFIX_BYTES.length, raw.length));
         if (payload.length < IV_LENGTH + TAG_LENGTH_BITS / 8) {
             throw new GeneralSecurityException("Encrypted session is too short");
@@ -143,6 +139,11 @@ public class Encryptor {
         cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_LENGTH_BITS, payload, 0, IV_LENGTH));
         cipher.updateAAD(PREFIX_BYTES);
         return cipher.doFinal(payload, IV_LENGTH, payload.length - IV_LENGTH);
+    }
+
+    private static boolean hasCurrentPrefix(byte[] raw) {
+        return raw.length >= PREFIX_BYTES.length
+                && Arrays.equals(raw, 0, PREFIX_BYTES.length, PREFIX_BYTES, 0, PREFIX_BYTES.length);
     }
 
     private static JsonObject parse(String json) {
