@@ -115,44 +115,10 @@ public class Encryptor {
         }
         byte[] raw = Files.readAllBytes(sessionFile);
         JsonObject session;
-        if (isCurrentFormat(raw)) {
-            session = parse(new String(decrypt(raw, masterKey), StandardCharsets.UTF_8));
-        } else {
-            session = parse(decryptLegacy(raw, masterKey));
-            SecureFiles.write(sessionFile, encrypt(session.toString().getBytes(StandardCharsets.UTF_8), masterKey));
-            eventBus.post(new MigrateEncryptedSessionEvent(sessionFile));
-        }
+        session = parse(new String(decrypt(raw, masterKey), StandardCharsets.UTF_8));
         SecureFiles.restrictToOwner(sessionFile);
         eventBus.post(new LoadEncryptedSessionEvent(sessionFile));
         return session;
-    }
-
-    /**
-     * Migrates a session
-     *
-     * @param sessionFile the session file to migrate
-     * @param masterKey   the master key the file was encrypted with
-     * @param eventBus    the EventBus to post a {@link MigrateEncryptedSessionEvent} to
-     * @return true if the file was migrated, false if it doesn't exist or already is in the current format
-     * @throws IOException when the file can't be read or written
-     * @throws GeneralSecurityException when decrypting fails, usually because the file is corrupt or was saved with another master key
-     */
-    public static boolean migrateSession(Path sessionFile, SecretKey masterKey, EventBus eventBus) throws IOException, GeneralSecurityException {
-        if (!Files.exists(sessionFile)) return false;
-        byte[] raw = Files.readAllBytes(sessionFile);
-        if (isCurrentFormat(raw)) {
-            SecureFiles.restrictToOwner(sessionFile);
-            return false;
-        }
-        JsonObject session = parse(decryptLegacy(raw, masterKey));
-        SecureFiles.write(sessionFile, encrypt(session.toString().getBytes(StandardCharsets.UTF_8), masterKey));
-        eventBus.post(new MigrateEncryptedSessionEvent(sessionFile));
-        return true;
-    }
-
-    static boolean isCurrentFormat(byte[] raw) {
-        return raw.length >= PREFIX_BYTES.length
-                && Arrays.equals(raw, 0, PREFIX_BYTES.length, PREFIX_BYTES, 0, PREFIX_BYTES.length);
     }
 
     private static byte[] encrypt(byte[] plaintext, SecretKey key) throws GeneralSecurityException {
@@ -177,19 +143,6 @@ public class Encryptor {
         cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_LENGTH_BITS, payload, 0, IV_LENGTH));
         cipher.updateAAD(PREFIX_BYTES);
         return cipher.doFinal(payload, IV_LENGTH, payload.length - IV_LENGTH);
-    }
-
-    /**
-     * Decrypts a session saved before v4.1.0, which used AES/ECB and the platform charset.
-     *
-     * @deprecated only here to migrate old sessions, will be removed in v5.0.0
-     */
-    @Deprecated(forRemoval = true, since = "v4.2.0")
-    private static String decryptLegacy(byte[] raw, SecretKey key) throws GeneralSecurityException {
-        byte[] encrypted = Base64.getDecoder().decode(raw);
-        Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
-        cipher.init(Cipher.DECRYPT_MODE, key);
-        return new String(cipher.doFinal(encrypted), Charset.defaultCharset());
     }
 
     private static JsonObject parse(String json) {
