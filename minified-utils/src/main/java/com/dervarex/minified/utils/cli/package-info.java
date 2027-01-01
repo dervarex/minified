@@ -14,10 +14,10 @@
  * Var args take everything up to the next argument <br>
  * The help command is always there and prints every registered argument with its help text, same as calling the program
  * without arguments, but you can overwrite it by making your own with the name "help" <br>
- * Unknown arguments and missing values get printed to stderr, the other arguments still run <br>
- * If you want to handle errors yourself, use {@link com.dervarex.minified.utils.cli.Parser#tryParse(String[])}, it checks everything
- * before running anything and gives you a {@link com.dervarex.minified.utils.cli.ParseResult} <br>
- * Registering an argument again replaces the old one
+ * Unknown arguments and missing values get printed to stderr and if that happens nothing will run<br>
+ * The {@link com.dervarex.minified.utils.cli.ParseResult} tells you about the errors, and whether the help message was shown :) <br>
+ * {@link com.dervarex.minified.utils.cli.Parser#setOutput} changes where the help message and the errors get printed to <br>
+ * Registering the same argument twice throws an {@link java.lang.IllegalArgumentException}
  * <br><br>
  * {@link com.dervarex.minified.utils.cli.Parser#setProgram} and {@link com.dervarex.minified.utils.cli.Parser#setDescription} change the top of the help message
  */

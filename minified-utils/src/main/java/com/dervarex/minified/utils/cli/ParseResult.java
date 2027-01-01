@@ -4,7 +4,7 @@ import java.util.List;
 import org.apiguardian.api.API;
 
 /**
- * Result of {@link Parser#tryParse(String[])}
+ * Result of {@link Parser#parse(String[])}
  * @param helpRequested if the help argument was given, or no arguments at all
  * @param errors messages for unknown arguments and missing values
  */

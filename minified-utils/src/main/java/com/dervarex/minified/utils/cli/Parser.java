@@ -30,18 +30,6 @@ public class Parser {
     }
 
     /**
-     * Callback for an argument with one value
-     */
-    @FunctionalInterface
-    public interface OneArgCommand<T> {
-        /**
-         * Runs the command
-         * @param arg the value
-         */
-        void execute(T arg);
-    }
-
-    /**
      * Callback for an argument with two values
      */
     @FunctionalInterface
@@ -160,12 +148,12 @@ public class Parser {
     }
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered
+     * Registers a cli argument
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler no-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, String helpText, NoArgCommand handler) {
         return addCommand(arg, helpText, 0, values -> handler.execute());
@@ -173,12 +161,12 @@ public class Parser {
 
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered
+     * Registers a cli argument
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler single-argument callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, String helpText, Consumer<String> handler) {
         return addCommand(arg, helpText, 1, values -> handler.accept(values[0]));
@@ -186,12 +174,12 @@ public class Parser {
 
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered
+     * Registers a cli argument
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler two-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, String helpText, TwoArgCommand<String, String> handler) {
         return addCommand(arg, helpText, 2, values -> handler.execute(values[0], values[1]));
@@ -199,12 +187,12 @@ public class Parser {
 
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered.
+     * Registers a cli argument.
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler three-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, String helpText, ThreeArgCommand<String, String, String> handler) {
         return addCommand(arg, helpText, 3, values -> handler.execute(values[0], values[1], values[2]));
@@ -212,67 +200,67 @@ public class Parser {
 
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered
+     * Registers a cli argument
      * @param arg argument
      * @param helpText text to be shown in help
      * @param handler multi-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser registerVarArgs(String arg, String helpText, VarArgsCommand handler) {
         return addCommand(arg, helpText, -1, values -> handler.execute(values));
     }
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered
+     * Registers a cli argument
      * @param arg argument
      * @param handler no-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, NoArgCommand handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered
+     * Registers a cli argument
      * @param arg argument
      * @param handler single-argument callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, Consumer<String> handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered.
+     * Registers a cli argument.
      * @param arg argument
      * @param handler two-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, TwoArgCommand<String, String> handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered.
+     * Registers a cli argument.
      * @param arg argument
      * @param handler three-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser register(String arg, ThreeArgCommand<String, String, String> handler) {
         return register(arg, "", handler);
     }
 
     /**
-     * Registers a cli argument, replaces the old one if the name is already registered.
+     * Registers a cli argument.
      * @param arg argument
      * @param handler multi-arguments callback to be executed once triggered
      * @return parser object
-     * @throws IllegalArgumentException if the name is null or empty
+     * @throws IllegalArgumentException if the name is null, empty or already registered
      */
     public Parser registerVarArgs(String arg, VarArgsCommand handler) {
         return registerVarArgs(arg, "", handler);
@@ -291,6 +279,9 @@ public class Parser {
         String name = arg == null ? "" : normalizeFlag(arg);
         if (name.isEmpty()) {
             throw new IllegalArgumentException("Argument name must not be null or empty: " + arg);
+        }
+        if (findCommand(name) != null) {
+            throw new IllegalArgumentException("Argument is already registered: " + arg);
         }
         commands.put(name, new CommandHandler(name, handler, paramCount, helpText));
         return this;
@@ -439,44 +430,26 @@ public class Parser {
     }
 
     /**
-     * Parses the given arguments and triggers the registered CLI handlers.
-     * Errors get printed, the other arguments still run. Use {@link #tryParse(String[])} to handle errors yourself
-     *
-     * @param args the raw arguments from your main method
-     */
-    public void parse(String[] args) {
-        if (isHelpRequested(args)) {
-            printHelp();
-            return;
-        }
-
-        PrintStream err = this.err == null ? System.err : this.err;
-        for (Step step : resolve(args)) {
-            if (step.error() != null) {
-                err.println(step.error());
-            } else {
-                step.action().run();
-            }
-        }
-    }
-
-    /**
      * Checks all given arguments first, and triggers the registered CLI handlers if there are no errors.
-     * Doesn't print anything, use {@link #printHelp()} and {@link ParseResult#errors()} for that instead please
+     * Prints the help message if it was requested, or the errors if there are any, and runs nothing then
      *
      * @param args the raw arguments from your main method
      * @return if help was requested, and the errors
      */
-    @API(status = API.Status.EXPERIMENTAL)
-    public ParseResult tryParse(String[] args) {
+    public ParseResult parse(String[] args) {
         if (isHelpRequested(args)) {
+            printHelp();
             return new ParseResult(true, List.of());
         }
 
-        List<Step> steps = resolve(args);
-        List<String> errors = steps.stream().map(Step::error).filter(Objects::nonNull).toList();
+        List<Runnable> actions = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        resolve(args, actions, errors);
+
         if (errors.isEmpty()) {
-            steps.forEach(step -> step.action().run());
+            actions.forEach(Runnable::run);
+        } else {
+            errors.forEach(err == null ? System.err::println : err::println);
         }
         return new ParseResult(false, errors);
     }
@@ -496,25 +469,20 @@ public class Parser {
         return false;
     }
 
-    // either an action or an error...
-    private record Step(Runnable action, String error) {
-    }
-
-    private List<Step> resolve(String[] args) {
-        List<Step> steps = new ArrayList<>();
+    private void resolve(String[] args, List<Runnable> actions, List<String> errors) {
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
             String flagName = extractFlag(arg);
 
             if (flagName == null) {
-                steps.add(new Step(null, "Unknown argument (missing prefix?): " + arg));
+                errors.add("Unknown argument (missing prefix?): " + arg);
                 continue;
             }
 
             CommandHandler command = findCommand(flagName);
 
             if (command == null) {
-                steps.add(new Step(null, "Unknown argument: " + arg));
+                errors.add("Unknown argument: " + arg);
                 continue;
             }
 
@@ -525,15 +493,16 @@ public class Parser {
                 values.add(args[i + values.size() + 1]);
             }
 
+            // also skips the values if there are too few, they belong to this argument and aren't unknown ones
+            i += values.size();
+
             if (varArgs ? values.isEmpty() : values.size() < command.paramCount) {
-                steps.add(new Step(null, missingValues(arg, command)));
+                errors.add(missingValues(arg, command));
                 continue;
             }
 
-            i += values.size();
-            steps.add(new Step(() -> command.handler.accept(values.toArray(new String[0])), null));
+            actions.add(() -> command.handler.accept(values.toArray(new String[0])));
         }
-        return steps;
     }
 
     private String missingValues(String arg, CommandHandler command) {

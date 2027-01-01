@@ -155,14 +155,32 @@ public class ParserTest {
     }
 
     @Test
-    public void registeringACommandAgainReplacesIt() {
-        parser.register("hello", "Overwritten hello", () -> {
-            System.out.println("Overwritten Hello!");
-        });
+    public void registeringACommandAgainIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> parser.register("hello", () -> System.out.println("Overwritten Hello!")));
+        assertThrows(IllegalArgumentException.class, () -> parser.register("--hello", () -> {}), "Should ignore the prefix");
 
         parser.parse(new String[]{"--hello"});
 
-        assertEquals("Overwritten Hello!\n", outContent.toString(), "Should use the new handler");
+        assertEquals("Hello World!\n", outContent.toString(), "Should keep the first handler");
+    }
+
+    @Test
+    public void registeringACommandAgainAfterAddingItsPrefixIsRejected() {
+        Parser late = new Parser();
+        late.register("-verbose", () -> {});
+        late.addPrefix("-");
+
+        assertThrows(IllegalArgumentException.class, () -> late.register("verbose", () -> {}));
+    }
+
+    @Test
+    public void tooFewValuesAreOnlyOneError() {
+        parser.register("concat", "Concatenate three strings", (String a, String b, String c) -> System.out.println(a + b + c));
+
+        ParseResult result = parser.parse(new String[]{"--add", "5", "--concat", "a", "b"});
+        assertEquals(2, result.errors().size(), "Should be one error per argument");
+        assertTrue(result.errors().get(0).startsWith("Missing arguments for --add"));
+        assertTrue(result.errors().get(1).startsWith("Missing arguments for --concat"));
     }
 
     @Test
@@ -370,8 +388,10 @@ public class ParserTest {
 
         parser.parse(new String[]{"--onearg", "-5"});
 
-        assertEquals("five\n", outContent.toString(), "Should run the argument named 5");
         assertTrue(errContent.toString().contains("Missing argument for --onearg"), "Should not take the argument as value");
+
+        parser.parse(new String[]{"-5"});
+        assertEquals("five\n", outContent.toString(), "Should run the argument named 5");
     }
 
     @Test
@@ -389,8 +409,8 @@ public class ParserTest {
     }
 
     @Test
-    public void tryParseRunsEverythingWithoutErrors() {
-        ParseResult result = parser.tryParse(new String[]{"--hello", "--add", "2", "3"});
+    public void runsEverythingWithoutErrors() {
+        ParseResult result = parser.parse(new String[]{"--hello", "--add", "2", "3"});
 
         assertTrue(result.isSuccess());
         assertFalse(result.helpRequested());
@@ -398,30 +418,22 @@ public class ParserTest {
     }
 
     @Test
-    public void tryParseRunsNothingWithErrors() {
-        ParseResult result = parser.tryParse(new String[]{"--hello", "--typo", "--onearg"});
+    public void runsNothingWithErrors() {
+        ParseResult result = parser.parse(new String[]{"--hello", "--typo", "--onearg"});
 
         assertFalse(result.isSuccess());
         assertEquals(2, result.errors().size(), "Should collect all errors");
         assertEquals("Unknown argument: --typo", result.errors().get(0));
         assertTrue(result.errors().get(1).startsWith("Missing argument for --onearg"));
         assertEquals("", outContent.toString(), "Should not run hello");
-        assertEquals("", errContent.toString(), "Should not print the errors");
+        assertEquals(String.join(System.lineSeparator(), result.errors()) + System.lineSeparator(), errContent.toString(), "Should print the errors");
     }
 
     @Test
-    public void tryParseReportsHelpWithoutPrintingIt() {
-        assertTrue(parser.tryParse(new String[]{"--hello", "--help"}).helpRequested());
-        assertTrue(parser.tryParse(new String[0]).helpRequested(), "Should be the same without arguments");
-        assertEquals("", outContent.toString(), "Should neither print help nor run hello");
-    }
-
-    @Test
-    public void parseStillRunsValidArgumentsWithErrors() {
-        parser.parse(new String[]{"--typo", "--hello"});
-
-        assertEquals("Hello World!\n", outContent.toString());
-        assertTrue(errContent.toString().contains("Unknown argument: --typo"));
+    public void reportsThatHelpWasRequested() {
+        assertTrue(parser.parse(new String[]{"--hello", "--help"}).helpRequested());
+        assertTrue(outContent.toString().startsWith("Usage:"), "Should print help and not run hello");
+        assertTrue(parser.parse(new String[0]).helpRequested(), "Should be the same without arguments");
     }
 
     @Test
